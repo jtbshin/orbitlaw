@@ -1,0 +1,67 @@
+name: Orbitlaw Naver sync
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 */2 * * *'
+permissions:
+  contents: read
+concurrency:
+  group: orbit-production
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      changed: ${{ steps.stage.outputs.changed }}
+      urls: ${{ steps.stage.outputs.urls }}
+      revision: ${{ steps.stage.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build and verify
+        id: stage
+        env:
+          ORBIT_INDEXNOW_KEY: ${{ vars.ORBIT_INDEXNOW_KEY }}
+        run: python3 -B _orbit/pages.py
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.stage.outputs.changed == 'true'
+        with:
+          path: _site
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  notify-indexnow:
+    needs: [build, deploy]
+    if: vars.ORBIT_INDEXNOW_KEY != '' && needs.build.outputs.urls != '[]' && needs.deploy.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Notify changed public pages
+        env:
+          ORBIT_INDEXNOW_KEY: ${{ vars.ORBIT_INDEXNOW_KEY }}
+          ORBIT_URLS: ${{ needs.build.outputs.urls }}
+          ORBIT_REV: ${{ needs.build.outputs.revision }}
+        run: python3 -B _orbit/indexnow.py --send
