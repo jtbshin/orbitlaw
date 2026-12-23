@@ -11,7 +11,7 @@
 .tag:hover,.tag:focus-visible{color:white;background:#62251d}
 [hidden]{display:none!important}
 </style>
-<section id="finder" hidden><label for="find">제목 · 본문 미리보기 · 태그 검색</label><div><input id="find" type="search" placeholder="전금법, 장집, 퇴직금 등" autocomplete="off" maxlength="70"><button id="reset" type="button">전체 보기</button></div><p id="found" aria-live="polite"></p></section>
+<section id="finder" hidden><label for="find">제목 · 본문 미리보기 · 태그 검색</label><div><input id="find" type="search" placeholder="형사공탁, 차용증, 퇴직금 등" autocomplete="off" maxlength="70"><button id="reset" type="button">전체 보기</button></div><p id="found" aria-live="polite"></p></section>
 <script>
 document.addEventListener("DOMContentLoaded",()=>{
  const q=document.getElementById('find'), groups=[...document.querySelectorAll('.group')], norm=t=>t.replace(/[\s#·]+/g,'').toLowerCase();

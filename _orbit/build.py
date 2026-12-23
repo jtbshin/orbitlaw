@@ -9,7 +9,6 @@ here = Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument("source",type=Path)
 parser.add_argument("output",type=Path)
-parser.add_argument('--rss',type=Path,help='saved Naver RSS for offline builds')
 args=parser.parse_args()
 src,out=args.source.resolve(),args.output.resolve()
 if src==out or (out.exists() and any(out.iterdir())): raise SystemExit('별도의 빈 출력 폴더를 지정하세요.')
@@ -126,19 +125,22 @@ for slug,t in topics.items():
 for slug in topics:
  old=src/(topic(slug)+'.html')
  if old.exists() and '<!-- Orbit practice -->' not in old.read_text():raise ValueError(str(old))
-from feed import get_rows,fetch
-blog=get_rows(args.rss.read_bytes() if args.rss else fetch())
-diary=[row for row in blog if row['kind']=='변호사 일기']
+# Only explicitly linked posts. Publication and navigation are independent of Naver RSS.
+blog=json.loads((here/'blog.json').read_text())
 naver='https://blog.naver.com/shin_hansol/'
-for entry in blog+diary:
- if not re.fullmatch('[0-9]{9,14}',entry['id']):raise ValueError(entry['id'])
- if entry.get('match') and entry['match'] not in result:raise ValueError(entry['match'])
- if set(entry.get('topics',[]))-set(topics):raise ValueError(entry)
-def ext(a):
- note='<span style="display:block;color:#595451;font-size:14px;line-height:1.75;margin-top:4px">'+E(a['summary'])+'</span>' if a.get('summary') else ''
- return '<a href="'+naver+a['id']+'">'+E(a['title'])+' ↗'+note+'</a>'
+by_page={}
+post_ids=set()
+for entry in blog:
+ key=entry['match']
+ if not re.fullmatch(r'(case|issue)-[0-9]+', key) or key not in result or key in by_page:raise ValueError(key)
+ if not re.fullmatch('[0-9]{9,14}',entry['id']) or entry['id'] in post_ids:raise ValueError('Check linked post')
+ by_page[key]=entry
+ post_ids.add(entry['id'])
+# Include articles without a Naver version, too.
+articles=[dict(match=n,title=re.sub(r'^\[.*?\] *','',info[n].title.split('|')[0]).strip(),kind=groups[n.split('-')[0]][0].replace(' ',''),tags=[],date='') | by_page.get(n,{}) for n in names if re.fullmatch(r'(case|issue)-[0-9]+',n)]
+articles.sort(key=lambda a:(a['date'],a['match']),reverse=True)
 def menu(mobile=False):
- pairs=[('#about','변호사 소개'),('#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점')]+([('diary.html','변호사 일기')] if diary else [])+[('reading.html','글 모아보기')]
+ pairs=[('#about','변호사 소개'),('#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점')]+[('reading.html','글 모아보기')]
  c=' onclick="closeMenu()"' if mobile else ''
  links=[f'<a href="{u}"{c}>{label}</a>' for u,label in pairs]
  links.append('<a class="'+('mobile' if mobile else 'nav')+'-cta" href="#contact"'+c+'>상담·선임 문의</a>')
@@ -172,9 +174,9 @@ for k,category in [('001','노동'),('002','보험'),('003','임대차')]:
  n='issue-'+k
  notes+=f'<a href="{n}.html">'+E(info[n].title.split('|')[0].strip())+'<span>'+category+'　→</span></a>'
 notes+='<a href="issues.html">실무쟁점 전체 보기 →</a></div></section>'
-links='<section id="reading" class="papers"><div><p class="section-label">From the blog</p><h2 class="section-title">블로그 새 글</h2>'
-for a in blog[:4]:
- links+='<a href="'+naver+a['id']+'"><div><small style="display:block;font-size:13px;letter-spacing:.04em;color:#755a35">'+E(a['date'])+'　'+E(a['kind'])+'</small>'+E(a['title'])+'</div><span>네이버 ↗</span></a>'
+links='<section id="reading" class="papers"><div><p class="section-label">Selected Writing</p><h2 class="section-title">글 모아보기</h2>'
+for a in articles[:4]:
+ links+='<a href="'+a['match']+'.html"><div>'+E(a['title'])+'</div><span>'+E(a['kind'])+' →</span></a>'
 links+='<a href="reading.html">지난 글 검색 · 글 모아보기 →</a></div></section>'
 s=part(s,'<!-- PRACTICAL ISSUES -->','<section id="contact">',cases+notes+links)
 s=s.replace('신한솔 변호사가<br>직접 상담하고 검토합니다','상담 예약 및 선임 문의').replace('초기 상담부터 사건 종결까지,<br>\n    신한솔 변호사가 직통으로 소통합니다.','개별 사건의 법률상담과 자료 검토는 유료입니다.<br>문의하시면 상담 가능 여부와 일정, 비용을 먼저 알려드립니다.').replace('사건 개요를 미리 작성해 주시면 신한솔 변호사가 직접 검토 후 연락드립니다.','예약 문의에는 비용이 들지 않습니다. 접수 후 일정을 협의해 예약을 확정합니다.')
@@ -187,30 +189,18 @@ s=s.replace('/* ── INSIGHT (월간궤도) ── */','')
 result['index']=s
 for k,t in topics.items():
  n=topic(k)
- extra=[a for a in blog if k in a['topics']]
- if k=='electronic-finance':extra.sort(key=lambda a:a['id']!='224344823407')
- s=result[n].replace('<section><h2>관련 글</h2></section>','')
- if extra:s=add(s,'<section><h2>함께 살펴볼 업무','<section><h2>신한솔 변호사의 네이버 글</h2>'+''.join(ext(a) for a in extra)+'</section>')
- result[n]=s
+ result[n]=result[n].replace('<section><h2>관련 글</h2></section>','')
 def story(a):
- chips=''.join('<button class="tag" type="button" data-tag="'+E(tag)+'">#'+E(tag)+'</button>' for tag in a.get('tags',[]))
- more=''
- if a['match']:
-  more='<a class="inside" href="'+a['match']+'.html">홈페이지 '+('수행사례' if a['match'].startswith('case-') else '실무쟁점')+' →</a>'
- else:
-  more=''.join('<a class="inside" href="'+topic(k)+'.html">'+E(topics[k]['name'])+' 안내 →</a>' for k in a['topics'])
- return '<article class="story" id="post-'+a['id']+'"><small>'+a['date']+'　'+a['kind']+'</small>'+ext(a)+chips+more+'</article>'
-for key,label,anchor in [('cases','수행사례','</body>'),('issues','실무쟁점','</main>')]:
- related=[a for a in blog if a['kind']==label and not a['match']]
- if related:
-  block_html='<section style="margin:32px auto;padding:24px;max-width:820px;color:#481a16;line-height:1.7;background:#faf5ee"><h2 style="font-size:21px">네이버에 쓴 '+label+'</h2>'+''.join('<p style="margin-top:16px">'+ext(a)+'</p>' for a in related[:6])+'</section>'
-  result[key]=add(result[key],anchor,block_html)
-for n,label,body in [('reading','글 모아보기',blog),('diary','변호사 일기',diary)]:
- if not body:continue
+ chips=''.join('<button class="tag" type="button" data-tag="'+E(tag)+'">#'+E(tag)+'</button>' for tag in a['tags'])
+ n=a['match']
+ anchor='post-'+a['id'] if a.get('id') else n
+ detail='<span style="display:block;color:#595451;font-size:14px;line-height:1.75;margin-top:4px">'+E(info[n].desc)+'</span>'
+ return '<article class="story" id="'+anchor+'"><small>'+E(a['kind'])+'</small><a href="'+n+'.html">'+E(a['title'])+' →'+detail+'</a>'+chips+'</article>'
+for n,label,body in [('reading','글 모아보기',articles)]:
  if (src/(n+'.html')).exists():raise ValueError('경로 확인 '+n)
  groups2=(here/'find.tpl').read_text()
- groups2+='<section class="group"><h2>최신순</h2>'+''.join(story(a) for a in body)+'</section>'
- lead='신한솔 변호사가 네이버에 쓴 글을 모았습니다. 제목을 누르면 네이버 글이 열립니다.'
+ groups2+='<section class="group"><h2>수행사례와 실무쟁점</h2>'+''.join(story(a) for a in body)+'</section>'
+ lead='신한솔 변호사가 직접 맡은 사건과 실무에서 마주한 쟁점을 모았습니다.'
  vals=dict(ga=ga,url=url(n),title=label+' | 신한솔 변호사',desc=lead,heading=label,label='신한솔 변호사',profile=LAW)
  page=re.sub('<main>.*?</main>',lambda m:'<main>'+groups2+'</main>',template,flags=re.S)
  page=re.sub(r'@@(\w+)@@',lambda m:vals.get(m[1],m[0]),page)
@@ -224,9 +214,8 @@ for n,s in result.items():
   s=s.replace('성공 사례','수행사례').replace('성공사례','수행사례').replace('Case Results','Selected Cases').replace('실무 쟁점','실무쟁점')
  s=re.sub(r'(?:1:1 *)?사전 *진단(?: *신청(?:하기)?)?', '상담 예약 및 선임 문의',s)
  if n.startswith(('case-','issue-')):
-  bl=next((a for a in blog if a['match']==n),None)
-  extras=('<a href="'+naver+bl['id']+'">이 사건을 네이버에서 읽기 ↗</a><br>' if bl else '')
-  if n=='case-011' and any(a['id']=='224356734081' for a in blog):extras+='<a href="https://blog.naver.com/shin_hansol/224356734081">형사공탁금 수령을 거부한 경우 ↗</a><br>'
+  bl=by_page.get(n)
+  extras=('<a href="'+naver+bl['id']+'">이 사건을 네이버에서 읽기 ↗</a><br>' if bl and n.startswith('case-') else '')
   if '<!-- Orbit start back -->' in s:
    m=re.search(r'<!-- Orbit start back -->.*?<!-- Orbit end -->',s,re.S)[0]
    s=s.replace(m,'')
@@ -249,5 +238,5 @@ for n,s in result.items():
  if n.startswith('issue-'):
   s=re.sub(r'<a [^>]*href="https://blog[.]naver[.]com/shin_hansol/([0-9]+)"[^>]*>.*?</a>',lambda m:m[0] if m[1] in active else '',s,flags=re.S)
   (out/(n+'.html')).write_text(s)
-print('Naver posts:',len(blog),'tags:',sum(len(a['tags']) for a in blog))
+print('Local articles:',len(articles),'with Naver links:',len(blog),'tags:',sum(len(a['tags']) for a in blog))
 print(len(result),'documents,',len(urls),'URLs')
