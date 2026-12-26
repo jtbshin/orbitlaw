@@ -1,4 +1,5 @@
 """Build a reviewable static overlay from a local Orbitlaw site. Python 3.10+."""
+import publish
 import argparse, json, re, html, copy
 from pathlib import Path
 from html.parser import HTMLParser
@@ -40,6 +41,7 @@ class Info(HTMLParser):
   if self.active:self.title+=s
 groups={'case':('수행사례','cases'),'issue':('실무 쟁점','issues'),'insight':('월간 궤도','insight')}
 lists={file:label for label,file in groups.values()}
+groups['question']=('법률질문','issues')
 names=['index',*lists]
 # Only files in the public sitemap or explicitly designated for publication are eligible.
 urls=[e.text for e in ElementTree.parse(src/'sitemap.xml').findall('.//{*}loc')]
@@ -48,19 +50,23 @@ refs=defaultdict(list)
 for slug,t in topics.items():
  for entry in t['docs']:
   n=entry.split('#')[0]
-  if not re.fullmatch('(case|insight|issue)-[0-9]+',n):raise ValueError(n)
+  if not re.fullmatch('(case|insight|issue|question)-[0-9]+',n):raise ValueError(n)
   refs[n].append(slug)
   if url(n) not in urls:urls.append(url(n))
 def topic(slug):return 'practice-'+slug
 for u in urls:
  n=u[len(BASE):].removesuffix('.html') or 'index'
  if n in ["reading","diary"] or n in names or n in map(topic,topics):continue
- if not re.fullmatch('(case|insight|issue)-[0-9]+',n):raise ValueError('새 URL 유형 확인 '+n)
+ if not re.fullmatch('(case|insight|issue|question)-[0-9]+',n):raise ValueError('새 URL 유형 확인 '+n)
  names.append(n)
 for f in src.glob('insight-*.html'):
  if re.fullmatch('insight-00[1-7]',f.stem) and f.stem not in names:names.append(f.stem)
+legacy=set(names)
+posts=publish.discover(src,names,topics,refs,url)
 raw={k:clean((src/(k+'.html')).read_text()) for k in names}
 if 'id="orbit-v2"' in raw["index"]:raise SystemExit("개편 전 원본 폴더로 실행하세요. 사용법은 README 참고")
+ga=re.search(r'<script async src="https://www.googletagmanager.com/gtag/.*?</script>\s*<script>.*?</script>',raw['index'],re.S)[0]
+for n,p in posts.items():raw[n]=publish.normalize(n,raw[n],p,url,ga)
 info={k:Info(s) for k,s in raw.items()}
 if any(v.canonical!=url(k) for k,v in info.items()):raise ValueError('대표 URL 불일치')
 indexLD=json.loads(ld_re.search(raw['index'])[1])
@@ -85,7 +91,7 @@ def doclink(entry):
  return '<a href="'+n+'.html'+('#'+anchor if anchor else '')+'">'+E(name)+'</a>'
 def cross(n):
  related=refs.get(n,[])
- if not related:return ''
+ if not related:return block('back','<aside style="margin:24px auto;padding:20px 5%;max-width:840px"><a href="about.html">신한솔 변호사</a> · <a href="reading.html">글 모아보기</a><br></aside>')
  links=''.join(f'<a style="color:#274354;display:block;margin:8px 0" href="{topic(slug)}.html">{E(topics[slug]["name"])} 안내 →</a>' for slug in related)
  return block('back','<aside style="margin:24px auto 48px;padding:20px 5%;max-width:840px;line-height:1.7;background:#f5f4ef;color:#243743;font-size:15px;text-align:left"><a style="color:#243743" href="index.html#about">신한솔 변호사</a> · 대구 로퍼스트법률사무소'+links+'</aside>')
 result={}
@@ -113,7 +119,7 @@ for n,s in raw.items():
  chain.append((n,data.title.split('|')[0].strip()))
  result[n]=attach(s,[person,office,website,crumb(chain)]+([main] if main else []))
 template=(here/'practice.tpl').read_text()
-ga=re.search(r'<script async src="https://www.googletagmanager.com/gtag/.*?</script>\s*<script>.*?</script>',raw['index'],re.S)[0]
+
 for slug,t in topics.items():
  n=topic(slug);label=t['name'];title=t.get('title','대구 '+label+' | 신한솔 변호사')
  related=''.join('<a href="'+topic(x)+'.html">'+E(topics[x]['name'])+' →</a>' for x in t['also'])
@@ -137,8 +143,21 @@ for entry in blog:
  by_page[key]=entry
  post_ids.add(entry['id'])
 # Include articles without a Naver version, too.
-articles=[dict(match=n,title=re.sub(r'^\[.*?\] *','',info[n].title.split('|')[0]).strip(),kind=groups[n.split('-')[0]][0].replace(' ',''),tags=[],date='') | by_page.get(n,{}) for n in names if re.fullmatch(r'(case|issue)-[0-9]+',n)]
-articles.sort(key=lambda a:(a['date'],a['match']),reverse=True)
+articles=[]
+for n,p in posts.items():
+ entry=dict(match=n,title=p['title'],kind=groups[n.split('-')[0]][0].replace(' ',''),tags=p['tags'],date=p['date'])
+ if n in by_page:
+  entry.update(by_page[n])
+  entry['title']=p['title']
+ elif p['meta'].get('orbit-naver') or p['nav']:
+  source=p['meta'].get('orbit-naver') or p['nav'][0]
+  if not re.fullmatch(re.escape(naver)+r'[0-9]{9,14}/?',source):raise ValueError('Check original Naver post '+n)
+  entry['id']=source.rstrip('/').split('/')[-1]
+  if entry['id'] in post_ids:raise ValueError('Duplicate Naver post '+n)
+  post_ids.add(entry['id'])
+  by_page[n]=entry
+ articles.append(entry)
+articles.sort(key=lambda a:(a['date'] or ('' if a['match'] in legacy else '9999'),posts[a['match']]['number'],a['match']),reverse=True)
 def menu(mobile=False):
  pairs=[('#about','변호사 소개'),('#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점')]+[('reading.html','글 모아보기')]
  c=' onclick="closeMenu()"' if mobile else ''
@@ -170,8 +189,9 @@ s=part(s,'<div class="expertise-grid','</section>','<div class="fields">'+cards+
 s=part(s,'// 전문 분야 아코디언','</script>','')
 cases=s[s.index('<section id="cases">'):s.index('</section>',s.index('<section id="cases">'))+10]
 notes='<section id="practical" class="papers"><div><p class="section-label">Practice Notes</p><h2 class="section-title">실무쟁점</h2>'
-for k,category in [('001','노동'),('002','보험'),('003','임대차')]:
- n='issue-'+k
+for a in [x for x in articles if x['match'].startswith(('issue-','question-'))][:3]:
+ n=a['match']
+ category=E({'issue-001':'노동','issue-002':'보험','issue-003':'임대차','issue-004':'상속'}.get(n,a['kind']))
  notes+=f'<a href="{n}.html">'+E(info[n].title.split('|')[0].strip())+'<span>'+category+'　→</span></a>'
 notes+='<a href="issues.html">실무쟁점 전체 보기 →</a></div></section>'
 links='<section id="reading" class="papers"><div><p class="section-label">Selected Writing</p><h2 class="section-title">글 모아보기</h2>'
@@ -207,21 +227,22 @@ for n,label,body in [('reading','글 모아보기',articles)]:
  result[n]=attach(page,[person,office,website,{'@type':'CollectionPage','name':label,'url':url(n),'isPartOf':ident(website)},crumb([('index','신한솔 변호사'),(n,label)])])
 import guide
 guide.build((result,src,template,ga,LAW,naver,profiles,person,office,website,attach,crumb,url,ident,add))
+summary=publish.enhance(result,topics,articles,posts,add)
 for n,s in result.items():
  if not n.startswith('insight') and n!='index':
   s=s.replace('href="index.html#about"','href="about.html"')
- if n not in ('reading','diary'):
+ if n not in ('reading','diary') and n in legacy:
   s=s.replace('성공 사례','수행사례').replace('성공사례','수행사례').replace('Case Results','Selected Cases').replace('실무 쟁점','실무쟁점')
- s=re.sub(r'(?:1:1 *)?사전 *진단(?: *신청(?:하기)?)?', '상담 예약 및 선임 문의',s)
- if n.startswith(('case-','issue-')):
+ if n in legacy:s=re.sub(r'(?:1:1 *)?사전 *진단(?: *신청(?:하기)?)?', '상담 예약 및 선임 문의',s)
+ if n in posts:
   bl=by_page.get(n)
-  extras=('<a href="'+naver+bl['id']+'">이 사건을 네이버에서 읽기 ↗</a><br>' if bl and n.startswith('case-') else '')
+  extras=('<a href="'+naver+bl['id']+'">네이버 원문 읽기 ↗</a><br>' if bl and naver+bl['id'] not in s else '')
   if '<!-- Orbit start back -->' in s:
    m=re.search(r'<!-- Orbit start back -->.*?<!-- Orbit end -->',s,re.S)[0]
    s=s.replace(m,'')
    m=m.replace('</aside>',extras+'</aside>').replace('#274354','#611e21')
    pos=next((mark for mark in ['<div class="case-cta">','<div class="cta">','<section class="cta">','<footer','</body>'] if mark in s),'</body>')
-   s=add(s,pos,m.replace('href="index.html#about"','href="about.html"'))
+   s=s.replace(pos,m.replace('href="index.html#about"','href="about.html"')+pos,1)
  if n!='index' and not n.startswith('insight'):
   links=[('index.html','첫 화면'),('about.html','신한솔 변호사'),('guide-criminal-lawyer.html','선임 안내'),('guide-fees.html','비용과 범위'),('index.html#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점'),('reading.html','글 모아보기'),('index.html#contact','상담·선임 문의')]
   s=add(s,'</body>','<div role="navigation" aria-label="둘러보기" style="display:flex;gap:10px 22px;flex-wrap:wrap;justify-content:center;padding:26px 20px;background:#391010">'+''.join(f'<a style="color:#fff4e5;text-decoration:none;font-size:14px;padding:6px" href="{u}">{label}</a>' for u,label in links if u!=n+'.html')+'</div>')
@@ -229,14 +250,16 @@ for n,s in result.items():
  result[n]=s
 
 out.mkdir(parents=True,exist_ok=True)
+publish.render(result,topics,articles,posts,refs,person,office,website,url,add,encode,out,summary)
 for n,s in result.items():(out/(n+'.html')).write_text(s)
 urls=[url(n) for n in result if not n.startswith("insight")]
 (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{E(u)}</loc></url>\n' for u in urls)+'</urlset>\n')
 # Disable stale links from curated article pages if the source was removed.
-active={a['id'] for a in blog}
+active=post_ids
 for n,s in result.items():
- if n.startswith('issue-'):
+ if n in legacy and n.startswith('issue-'):
   s=re.sub(r'<a [^>]*href="https://blog[.]naver[.]com/shin_hansol/([0-9]+)"[^>]*>.*?</a>',lambda m:m[0] if m[1] in active else '',s,flags=re.S)
   (out/(n+'.html')).write_text(s)
-print('Local articles:',len(articles),'with Naver links:',len(blog),'tags:',sum(len(a['tags']) for a in blog))
+publish.verify(out,urls,posts,refs,url)
+print('Local articles:',len(articles),'with Naver links:',len(by_page),'tags:',sum(len(a['tags']) for a in articles))
 print(len(result),'documents,',len(urls),'URLs')

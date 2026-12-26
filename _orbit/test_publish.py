@@ -1,0 +1,59 @@
+"""Offline integration tests with temporary, unpublished HTML. Run python3 -B _orbit/test_publish.py."""
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import shutil, subprocess, sys, re, json
+
+root=Path(__file__).resolve().parent.parent
+
+def build(target,fail=False):
+    r=subprocess.run([sys.executable,'-B',str(root/'_orbit/build.py'),str(src),str(target)],capture_output=True,text=True)
+    if fail:
+        assert r.returncode and fail in r.stderr,r.stderr
+    else:
+        assert not r.returncode,r.stderr
+        print(r.stdout.strip())
+
+def obj(path,typ):
+    data=json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>',path.read_text(),re.S)[1])['@graph']
+    return next(x for x in data if x['@type']==typ)
+
+with TemporaryDirectory() as temp:
+    work=Path(temp)
+    src=work/'src'
+    src.mkdir()
+    for p in [*root.glob('*.html'),root/'sitemap.xml']:
+        shutil.copy(p,src/p.name)
+    build(work/'before')
+    additions={'case':'공무집행방해와 형사공탁', 'issue':'프리랜서의 퇴직금', 'question':'계좌명의자와 소개인을 어떻게 구분합니까?'}
+    for i,(kind,title) in enumerate(additions.items()):
+        n=kind+'-99998'
+        meta=['<meta name="orbit-naver" content="https://blog.naver.com/shin_hansol/999999999999">',
+              '<meta name="orbit-topics" content="labor, injury"><meta property="article:published_time" content="2026-12-26">',''][i]
+        (src/(n+'.html')).write_text(f'<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">{meta}</head><body><main><h1>{title}</h1><p data-orbit-answer>Sample &amp; test {kind}</p><div hidden>private-test</div><!-- private-comment --><script>/* private-js */</script></main></body></html>')
+    (src/'draft-99998.html').write_text('unreleased')
+    out=work/'after'
+    build(out)
+    text=lambda k:(out/k).read_text()
+    for k,t in zip(additions,['criminal','labor','electronic-finance']):
+        name=k+'-99998.html'
+        for doc in ['sitemap.xml','llms.txt','llms-full.txt','reading.html','cases.html' if k=='case' else 'issues.html','practice-'+t+'.html','index.html']:
+            assert name in text(doc),doc
+        assert 'practice-'+t+'.html' in text(name)
+        assert obj(out/name,'Article')['author']['@id'].endswith('#shinhansol')
+    assert 'issue-99998.html' in text('practice-injury.html')
+    assert '999999999999' in text('case-99998.html')
+    assert obj(out/'issue-99998.html','Article')['datePublished']=='2026-12-26'
+    assert obj(out/'question-99998.html','FAQPage')['mainEntity'][0]['acceptedAnswer']['text']=='Sample & test question'
+    assert 'private-' not in text('llms-full.txt') and not (out/'draft-99998.html').exists()
+    build(work/'again')
+    assert all(p.read_bytes()==(work/'again'/p.name).read_bytes() for p in out.iterdir())
+    file=src/'case-99998.html'
+    original=file.read_text()
+    file.write_text(original.replace('</head>','<meta name="robots" content="noindex"></head>'))
+    build(work/'noindex','move drafts')
+    file.write_text(original.replace('</head>','<link rel="canonical" href="https://example.org/"></head>'))
+    build(work/'wrong','wrong or duplicate canonical')
+    file.unlink()
+    build(work/'removed')
+    assert 'case-99998' not in (work/'removed'/'llms.txt').read_text()
+    print('Publication, removal, deterministic rebuild and draft checks passed.')

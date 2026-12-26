@@ -24,6 +24,7 @@ def stage():
  tracked=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0')
  for rel in filter(None,tracked):
   if rel.startswith(('_','.')) or rel.split('/')[0] in ('maintenance','law1st'):continue
+  if rel.endswith('.html') and (not (OUT/rel).exists()) and not re.fullmatch(r'naver[a-z0-9]+[.]html',rel):continue
   f=ROOT/rel
   if rel not in ('CNAME','robots.txt','BingSiteAuth.xml') and f.suffix.lower() not in ('.html','.png','.jpg','.jpeg','.webp','.gif','.svg','.js','.css','.ico','.pdf','.woff2','.webmanifest','.ttf','.woff','.avif'): continue
   required(f)
@@ -32,7 +33,7 @@ def stage():
    shutil.copy2(f,OUT/rel)
  docs={}
  for f in OUT.glob('*.html'):
-  if not re.fullmatch(r'(guide|about|index|issues?|cases?|insight|practice|reading|diary)(-[a-z0-9-]+)?\.html',f.name):continue
+  if not re.fullmatch(r'(guide|about|index|issues?|question|cases?|insight|practice|reading|diary)(-[a-z0-9-]+)?\.html',f.name):continue
   parser=Links();parser.feed(f.read_text());docs[f.name]=parser
  for name,p in docs.items():
   for link in p.urls:

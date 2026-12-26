@@ -1,0 +1,33 @@
+# 로퍼스트 홈페이지 발행
+
+공개할 HTML 한 편을 저장소 최상단에 올린다. main에 올라오면 기존 Orbitlaw Pages가 자동 실행된다. 공개 저장소이므로 초안, 원기록, 비공개 자료는 올리지 않는다.
+
+| 글 종류 | 파일명 예시 |
+| --- | --- |
+| 수행사례 | case-013.html |
+| 실무쟁점 | issue-005.html |
+| 법률질문 | question-001.html |
+
+사용하지 않은 세 자리 이상 숫자로 저장한다. 동일한 파일을 수정하면 기존 URL이 유지된다. 기존 글 양식 또는 UTF-8 HTML 문서를 사용한다. head와 body 종료 태그, 본문 제목 h1 하나가 필요하다. _site의 생성 결과나 다른 글의 주소, 날짜, 구조화 데이터, 네이버 링크를 복사해 쓰지 않는다.
+
+## 발행자용 선택 항목
+
+HTML을 작성할 때 제목, 설명, 발행일과 관련 업무를 함께 넣으면 분류와 정렬이 정확해진다. 제목은 h1, 설명은 description 또는 첫 문단을 사용한다. 날짜 미상인 경우 날짜를 지어내지 않는다. 자료에 날짜가 없는 신규 글은 날짜가 확인된 글보다 먼저 보인다.
+
+```html
+<meta name="description" content="공개 원고의 간단한 설명">
+<meta name="orbit-topics" content="electronic-finance, criminal">
+<meta name="orbit-category" content="형사">
+<meta name="keywords" content="계좌명의자, 계좌 알선">
+```
+
+- 기사 발행일은 article:published_time 속성에 YYYY-MM-DD 형식으로 지정한다.
+- 업무는 criminal, electronic-finance, labor, injury, business, civil 중 해당하는 값만 쓴다. 따로 지정하지 않으면 제목·설명·키워드로 추정한다. 근거가 없으면 전체 목록과 검색에만 연결한다. 기존에 topics.json에 기재된 연결을 우선한다.
+- 네이버 원문이 있으면 meta name="orbit-naver"의 content에 https://blog.naver.com/shin_hansol/ 뒤에 실제 원문 번호를 붙인 주소를 넣는다. 본문에서 원문 링크에 class="blog-link"를 표시해도 된다. RSS 수집은 하지 않는다.
+- 법률질문은 h1에 실제 질문, 본문에 <p data-orbit-answer>공개한 답변</p>를 쓰면 보이는 내용과 같은 FAQ 데이터가 생긴다.
+- 사이트맵, 글 모아보기, 분류 목록, 관련 업무 연결, 인물·사무소·문서 정보, llms.txt 및 llms-full.txt는 배포 시 생성된다. 저장소 루트의 기존 sitemap.xml은 이전 주소 목록으로만 사용한다. 기존의 수동 편집 카드와 네이버 연결을 유지한다.
+
+## 검증
+
+저장소 루트에서 python3 -B _orbit/test_publish.py 로 임시 글 생성·수정·제외를 확인한다.
+깨끗한 체크아웃에서 python3 -B _orbit/pages.py 로 실제 배포와 같은 검사를 실행한다. 결과는 _site에만 생성된다. 잘못된 대표 주소나 중복된 원문 연결은 배포 전에 수정한다.
