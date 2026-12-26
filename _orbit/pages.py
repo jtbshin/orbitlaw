@@ -33,7 +33,7 @@ def stage():
    shutil.copy2(f,OUT/rel)
  docs={}
  for f in OUT.glob('*.html'):
-  if not re.fullmatch(r'(guide|about|index|issues?|question|cases?|insight|practice|reading|diary)(-[a-z0-9-]+)?\.html',f.name):continue
+  if not re.fullmatch(r'(guide|about|index|issues?|questions?|cases?|insight|practice|reading|diary)(-[a-z0-9-]+)?\.html',f.name):continue
   parser=Links();parser.feed(f.read_text());docs[f.name]=parser
  for name,p in docs.items():
   for link in p.urls:

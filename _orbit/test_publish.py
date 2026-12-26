@@ -29,21 +29,39 @@ with TemporaryDirectory() as temp:
         n=kind+'-99998'
         meta=['<meta name="orbit-naver" content="https://blog.naver.com/shin_hansol/999999999999">',
               '<meta name="orbit-topics" content="labor, injury"><meta property="article:published_time" content="2026-12-26">',''][i]
-        (src/(n+'.html')).write_text(f'<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">{meta}</head><body><main><h1>{title}</h1><p data-orbit-answer>Sample &amp; test {kind}</p><div hidden>private-test</div><!-- private-comment --><script>/* private-js */</script></main></body></html>')
+        (src/(n+'.html')).write_text(f'<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8">{meta}</head><body><main><h1>{title}</h1><p data-orbit-answer>Sample &amp; test {kind}</p><p>다만 예외가 있습니다.</p><p>세 번째 문단입니다.</p><div hidden>private-test</div><!-- private-comment --><script>/* private-js */</script></main></body></html>')
     (src/'draft-99998.html').write_text('unreleased')
     out=work/'after'
     build(out)
     text=lambda k:(out/k).read_text()
     for k,t in zip(additions,['criminal','labor','electronic-finance']):
         name=k+'-99998.html'
-        for doc in ['sitemap.xml','llms.txt','llms-full.txt','reading.html','cases.html' if k=='case' else 'issues.html','practice-'+t+'.html','index.html']:
+        for doc in ['sitemap.xml','llms.txt','llms-full.txt','reading.html',{'case':'cases.html','issue':'issues.html','question':'questions.html'}[k],'practice-'+t+'.html','index.html']:
             assert name in text(doc),doc
         assert 'practice-'+t+'.html' in text(name)
         assert obj(out/name,'Article')['author']['@id'].endswith('#shinhansol')
     assert 'issue-99998.html' in text('practice-injury.html')
     assert '999999999999' in text('case-99998.html')
     assert obj(out/'issue-99998.html','Article')['datePublished']=='2026-12-26'
-    assert obj(out/'question-99998.html','FAQPage')['mainEntity'][0]['acceptedAnswer']['text']=='Sample & test question'
+    assert obj(out/'question-99998.html','FAQPage')['mainEntity'][0]['acceptedAnswer']['text']=='Sample & test question 다만 예외가 있습니다. 세 번째 문단입니다.'
+    assert 'question-99998.html' not in text('issues.html')
+    assert 'issue-99998.html' not in text('questions.html')
+    assert 'questions.html' in text('sitemap.xml')
+    assert 'practice-criminal.html#faq-statement' in text('questions.html')
+    assert 'id="faq-statement"' in text('practice-criminal.html')
+    assert obj(out/'question-99998.html','BreadcrumbList')['itemListElement'][-2]['item'].endswith('/questions.html')
+    for page,bad in [('issues','/question-'),('questions','/issue-')]:
+        links=obj(out/(page+'.html'),'CollectionPage')['mainEntity']['itemListElement']
+        assert links and all(bad not in item['url'] for item in links)
+    def section(folder,name):
+        return (folder/'index.html').read_text().split(f'<section id="{name}"')[1].split('</section>')[0]
+    for i in range(3):
+        (src/f'question-{99995+i}.html').write_text((src/'question-99998.html').read_text().replace('소개인',f'소개인 {i}'))
+    build(work/'multiple')
+    assert section(out,'practical')==section(work/'multiple','practical')
+    assert section(work/'multiple','questions').count('href="question-')==3
+    for i in range(3):
+        (src/f'question-{99995+i}.html').unlink()
     assert 'private-' not in text('llms-full.txt') and not (out/'draft-99998.html').exists()
     build(work/'again')
     assert all(p.read_bytes()==(work/'again'/p.name).read_bytes() for p in out.iterdir())

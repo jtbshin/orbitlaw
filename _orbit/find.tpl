@@ -5,6 +5,7 @@
 #finder button,.tag{border:0;cursor:pointer;white-space:nowrap;background:none;color:#704134;padding:6px 0;font-size:14px}
 #found{font-size:14px;margin-top:12px;color:#654d40}
 .story small{font-size:13px;color:#795734}.story{border-top:1px solid #e1d4c3;padding:15px 0}
+.story .excerpt{display:block;color:#595451;font-size:14px;line-height:1.75;margin-top:4px}
 .story a{font-weight:600;padding:3px 0}.story a span{font-weight:400}
 .story .inside,.group .go{font-weight:500;font-size:14px;text-decoration:underline;text-underline-offset:4px;margin-top:6px}
 .tag{padding:4px 9px;margin:5px 6px 0 0;font-size:13px;background:#f1e9dc;border-radius:5px;white-space:normal}
@@ -26,7 +27,7 @@ document.addEventListener("DOMContentLoaded",()=>{
  }
  g.hidden=!active;
  }
- document.getElementById('found').textContent=hit.size?'관련 글 '+hit.size+'편':'일치하는 글이 없습니다. 검색어를 줄여 보세요.';
+ document.getElementById('found').textContent=hit.size?(key?'검색 결과 ':'전체 ')+hit.size+'건':'일치하는 글이 없습니다. 검색어를 줄여 보세요.';
  }
  q.oninput=filter;
  document.getElementById('reset').onclick=()=>{q.value='';filter();q.focus()};

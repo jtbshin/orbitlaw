@@ -28,6 +28,8 @@ class Text(HTMLParser):
     def __init__(self, source):
         super().__init__()
         self.stack = []
+        self.answer_start = self.answer_end = None
+        self.answer_parent = None
         self.text, self.head, self.first = [], [], []
         self.meta, self.canon, self.nav = {}, [], []
         self.feed(source)
@@ -49,6 +51,12 @@ class Text(HTMLParser):
         if tag == 'a' and re.fullmatch(r'https://blog\.naver\.com/shin_hansol/[0-9]{9,14}/?',a.get('href') or ''):
             if 'blog-link' in classes or 'bookmark' in (a.get('rel') or '').split():
                 self.nav.append(a['href'].rstrip('/'))
+        if self.answer_parent is not None and len(self.stack) == self.answer_parent and tag != 'p':
+            self.answer_parent = None
+        if tag == 'p' and not hidden and 'data-orbit-answer' in a:
+            if self.answer_start is None:
+                self.answer_start = len(self.text)
+            self.answer_parent = len(self.stack)
         if not hidden:
             if tag in self.blocks or tag=='a':
                 self.text.append('\n')
@@ -63,6 +71,11 @@ class Text(HTMLParser):
             if self.stack[i][0] == tag:
                 if (tag in self.blocks or tag=='a') and not self.stack[i][1]:
                     self.text.append('\n')
+                if self.answer_parent is not None:
+                    if tag=='p' and i==self.answer_parent:
+                        self.answer_end = len(self.text)
+                    if i < self.answer_parent:
+                        self.answer_parent = None
                 del self.stack[i:]
                 break
     def handle_data(self, data):
@@ -153,7 +166,7 @@ def cards(result,articles,posts):
         newer = []
         for a in articles:
             n = a['match']
-            if (n.split('-')[0]=='case') != (kind=='case') or f'href="{n}.html"' in old:
+            if not n.startswith(kind+'-') or f'href="{n}.html"' in old:
                 continue
             if listing=='index' and f'href="{n}.html"' in original_cases:
                 continue
@@ -177,6 +190,18 @@ def practice_faq(topic):
         raise ValueError('Duplicate FAQ: '+topic['name'])
     return rows
 
+def inline_questions(topics):
+    """Stable links to existing answers, even when their wording or order changes."""
+    for slug,t in topics.items():
+        used=set()
+        for row in practice_faq(t):
+            key = row['id']
+            if not re.fullmatch(r'[a-z0-9-]+',key) or key in used:
+                raise ValueError('Check FAQ anchor: '+slug)
+            used.add(key)
+            yield dict(href=f'practice-{slug}.html#faq-{key}', title=row['question'],
+                       label=t['name'], desc=row['answer'][0], tags=[t['name']])
+
 def enhance(result,topics,articles,posts,add):
     profile = result['about']
     home = result['index']
@@ -188,9 +213,8 @@ def enhance(result,topics,articles,posts,add):
     def role_list(pattern):
         return '<ul class="orbit-history">'+''.join('<li>'+E(r)+'</li>' for r in roles if re.search(pattern,r))+'</ul>'
     counts = {k:sum(n.startswith(k+'-') for n in posts) for k in ('case','issue','question')}
-    summary = f'이 사이트에 공개한 수행사례는 {counts["case"]}편, 실무쟁점은 {counts["issue"]}편입니다.'
-    if counts['question']:
-        summary += f' 법률질문 {counts["question"]}편은 실무쟁점 목록에서 함께 보실 수 있습니다.'
+    total = counts['question'] + sum(1 for _ in inline_questions(topics))
+    summary = f'이 사이트에는 수행사례 {counts["case"]}편, 실무쟁점 {counts["issue"]}편과 법률질문 {total}건을 게재하였습니다.'
     summary += ' 게시글 수는 전체 수임 건수나 승소율을 뜻하지 않습니다.'
     profile = profile.replace('대법원과 대구지방법원 국선변호인, 근로복지공단 대구지역본부 자문변호사 등의 경력이 있습니다.',
                               '경북대학교 글로벌인재학부와 청구고등학교를 졸업했습니다. 법무법인 가나다에서 근무했습니다.')
@@ -204,7 +228,7 @@ def enhance(result,topics,articles,posts,add):
     history += section('기업 분쟁과 민사소송',link('practice-business','계약서와 실제 거래가 다른 경우')+
                        link('practice-civil','차용증과 송금 내역, 판결 이후의 집행'))
     history += section('공개한 글과 사건 기록','<p>'+summary+'</p><p>수행사례에는 제가 맡은 사건에서 다툰 내용과 그 결과를 적습니다. 실무쟁점에서는 상담이나 재판 과정에서 만나게 되는 질문을 다룹니다.</p>'+
-                       link('reading','사건명과 쟁점으로 글 찾기')+link('issues','실무쟁점 모아보기'))
+                       link('reading','사건명과 쟁점으로 글 찾기')+link('issues','실무쟁점 모아보기')+link('questions','법률질문 모아보기'))
     profile = add(profile,'<section><h2>상담과 사건 진행',history)
     profile = profile.replace(' →</a>', '&#160;→</a>')
     profile = add(profile,'</head>','<style>.orbit-history{padding-left:1.3em;margin:10px 0}.orbit-history li{margin:.4em 0}.orbit-detail{border-bottom:1px solid #d4d7d3;padding:18px 0}.orbit-detail summary{cursor:pointer;color:#611e21;font-weight:600}</style>')
@@ -220,13 +244,13 @@ def enhance(result,topics,articles,posts,add):
                 if row['case'] not in t['docs'] or row['case'] not in posts:
                     raise ValueError('Unknown related case: '+slug)
                 body += link(row['case'],'관련 수행사례 보기')
-            items.append('<section class="practice-faq"><h2>'+E(row['question'])+'</h2>'+body+'</section>')
+            items.append('<section class="practice-faq" id="faq-'+row["id"]+'"><h2>'+E(row['question'])+'</h2>'+body+'</section>')
         if items:
             # Pages with no linked article omit the related articles section.
             anchors = ('관련 글', '선임을 고민하고 계시다면', '함께 살펴볼 업무')
             at = next('<section><h2>'+heading+'</h2>' for heading in anchors if '<section><h2>'+heading+'</h2>' in doc)
             doc = add(doc,at,''.join(items))
-            doc = add(doc,'</head>','<style>.practice-faq p+p{margin-top:1em}.practice-faq h2{margin-bottom:14px;text-wrap:balance}</style>')
+            doc = add(doc,'</head>','<style>.practice-faq{scroll-margin-top:16px}.practice-faq p+p{margin-top:1em}.practice-faq h2{margin-bottom:14px;text-wrap:balance}</style>')
         counts_by_kind = [sum(k.startswith(prefix+'-') for k in t['docs']) for prefix in ('case','issue','question')]
         tally = ' · '.join(f'{name} {count}편' for count,name in zip(counts_by_kind,['수행사례','실무쟁점','법률질문']) if count)
         if tally:
@@ -239,10 +263,10 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
     """Finish after the navigation and public text have been finalized."""
     def ref(obj):
         return {'@id':obj['@id']}
-    def listed(name,ids):
+    def listed(name,items):
         return {'@type':'ItemList','name':name,'itemListElement':[
-            {'@type':'ListItem','position':i,'url':url(k),'name':posts[k]['title']}
-            for i,k in enumerate(ids,1)]}
+            {'@type':'ListItem','position':i,'url':BASE+href,'name':title}
+            for i,(href,title) in enumerate(items,1)]}
     def service_id(slug):
         return url('practice-'+slug)+'#service'
     def inject(s, graph):
@@ -253,10 +277,11 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
                   description='대구 수성구 로퍼스트법률사무소 대표변호사. 대법원과 대구지방법원 국선변호인, 근로복지공단 대구지역본부 자문변호사 경력.',
                   knowsAbout=list(dict.fromkeys(person['knowsAbout']+['형사항소','계좌 알선','징계와 소청','채권 회수','기업 분쟁'])))
     office.update(alternateName='로퍼스트 법률사무소',areaServed='대구광역시')
-    labels = {'index':'홈페이지','about':'변호사 소개','cases':'수행사례','issues':'실무쟁점','reading':'글 모아보기'}
+    labels = {'index':'홈페이지','about':'변호사 소개','cases':'수행사례','issues':'실무쟁점','questions':'법률질문','reading':'글 모아보기'}
     groups = [('업무 분야', ['practice-'+s for s in topics]),
               ('상담과 선임',[n for n in result if n.startswith('guide-')]),
-              ('수행사례와 실무쟁점',[a['match'] for a in articles])]
+              ('수행사례와 실무쟁점',[a['match'] for a in articles if not a['match'].startswith('question-')]),
+              ('법률질문',[a['match'] for a in articles if a['match'].startswith('question-')])]
     entries = {}
     for n,s in result.items():
         if n.startswith('insight'):
@@ -289,7 +314,10 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
                 if ids:
                     node['subjectOf']=[{'@id':url(k)+'#article','@type':'Article','url':url(k),'headline':posts[k]['title']} for k in ids]
             if typ=='CollectionPage':
-                items=[a['match'] for a in articles if n=='reading' or (a['match'].startswith('case-') == (n=='cases'))]
+                prefix = {'questions':'question-', 'issues':'issue-', 'cases':'case-', 'reading':''}[n]
+                items=[(a['match']+'.html',a['title']) for a in articles if a['match'].startswith(prefix)]
+                if n in ('questions','reading'):
+                    items.extend((q['href'],q['title']) for q in inline_questions(topics))
                 node['mainEntity']=listed(labels[n],items)
             if typ=='ProfilePage':
                 node['@id']=page_id
@@ -309,11 +337,14 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
                 article=next(v for v in nodes if v.get('@type')=='Article')
                 article['isBasedOn']='https://blog.naver.com/shin_hansol/'+original
             if n.startswith('question-'):
-                answer=re.search(r'<p data-orbit-answer[^>]*>(.*?)</p>',s,re.S)
-                if answer and Text(answer[0]).body:
-                    nodes.append({'@type':'FAQPage','@id':page_id,'url':page_id,'author':ref(person),
-                        'mainEntity':[{'@type':'Question','name':posts[n]['title'],
-                        'acceptedAnswer':{'@type':'Answer','text':Text(answer[0]).body}}]})
+                # Collect the entire answer, including exceptions in subsequent paragraphs.
+                parsed = Text(s)
+                answer = compact(''.join(parsed.text[parsed.answer_start:parsed.answer_end])) if parsed.answer_end else ''
+                if not answer:
+                    raise ValueError(n+': missing data-orbit-answer')
+                nodes.append({'@type':'FAQPage','@id':page_id,'url':page_id,'author':ref(person),
+                    'mainEntity':[{'@type':'Question','name':posts[n]['title'],
+                    'acceptedAnswer':{'@type':'Answer','text':answer}}]})
         result[n]=inject(s,graph+nodes)
         if n in posts or slug or n.startswith('guide-') or n=='about':
             doc=Text(s)
@@ -330,11 +361,13 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
            '- 취급 업무: '+', '.join(person['knowsAbout']),
            '- 외부 프로필: '+' · '.join(person['sameAs']),'',entries['about'][2],'',
            '## 글 찾기','',summary,'']
-    for n in ('index','cases','issues','reading'):
+    for n in ('index','cases','issues','questions','reading'):
         brief.append(f'- [{labels[n]}]({url(n)})')
     full=[]
     for label,ids in groups:
         brief.extend(['','## '+label,''])
+        if label=='법률질문':
+            brief.extend(f'- [{q["title"]}]({BASE}{q["href"]})' for q in inline_questions(topics))
         for n in ids:
             title,desc,body=entries[n]
             line=f'- [{title}]({url(n)}) — {compact(desc)}'
@@ -387,7 +420,10 @@ def verify(out,urls,posts,refs,url):
             if len(authored)!=1 or '\n'+u+'\n' not in full:
                 raise ValueError('missing article: '+n)
     for n in posts:
-        listing='cases' if n.startswith('case-') else 'issues'
+        listing={'case':'cases','issue':'issues','question':'questions'}[n.split('-')[0]]
+        for other in {'cases','issues','questions'}-{listing}:
+            if f'href="{n}.html"' in pages[other]:
+                raise ValueError('wrong listing: '+n)
         for other in [listing,'reading']:
             if f'href="{n}.html"' not in pages[other]:
                 raise ValueError('missing card: '+n)

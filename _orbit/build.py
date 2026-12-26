@@ -41,7 +41,7 @@ class Info(HTMLParser):
   if self.active:self.title+=s
 groups={'case':('수행사례','cases'),'issue':('실무 쟁점','issues'),'insight':('월간 궤도','insight')}
 lists={file:label for label,file in groups.values()}
-groups['question']=('법률질문','issues')
+groups['question']=('법률질문','questions')
 names=['index',*lists]
 # Only files in the public sitemap or explicitly designated for publication are eligible.
 urls=[e.text for e in ElementTree.parse(src/'sitemap.xml').findall('.//{*}loc')]
@@ -56,7 +56,7 @@ for slug,t in topics.items():
 def topic(slug):return 'practice-'+slug
 for u in urls:
  n=u[len(BASE):].removesuffix('.html') or 'index'
- if n in ["reading","diary"] or n in names or n in map(topic,topics):continue
+ if n in ["reading","diary","questions"] or n in names or n in map(topic,topics):continue
  if not re.fullmatch('(case|insight|issue|question)-[0-9]+',n):raise ValueError('새 URL 유형 확인 '+n)
  names.append(n)
 for f in src.glob('insight-*.html'):
@@ -159,7 +159,7 @@ for n,p in posts.items():
  articles.append(entry)
 articles.sort(key=lambda a:(a['date'] or ('' if a['match'] in legacy else '9999'),posts[a['match']]['number'],a['match']),reverse=True)
 def menu(mobile=False):
- pairs=[('#about','변호사 소개'),('#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점')]+[('reading.html','글 모아보기')]
+ pairs=[('#about','변호사 소개'),('#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점'),('questions.html','법률질문')]+[('reading.html','글 모아보기')]
  c=' onclick="closeMenu()"' if mobile else ''
  links=[f'<a href="{u}"{c}>{label}</a>' for u,label in pairs]
  links.append('<a class="'+('mobile' if mobile else 'nav')+'-cta" href="#contact"'+c+'>상담·선임 문의</a>')
@@ -171,7 +171,7 @@ s=part(s,'<ul class="nav-links">','</ul>','<ul class="nav-links">'+menu())
 s=part(s,'<div class="nav-mobile-menu"','</div>','<div class="nav-mobile-menu" id="mobileMenu">'+menu(True))
 s=s.replace('id="hamburger"','id="hamburger" aria-label="메뉴 열기 또는 닫기" aria-controls="mobileMenu" aria-expanded="false"').replace("btn.classList.toggle('open');","btn.classList.toggle('open');btn.setAttribute('aria-expanded',String(menu.classList.contains('open')));").replace("document.getElementById('hamburger').classList.remove('open');","document.getElementById('hamburger').classList.remove('open');document.getElementById('hamburger').setAttribute('aria-expanded','false');").replace("btn.classList.remove('open');","btn.classList.remove('open');btn.setAttribute('aria-expanded','false');")
 s=s.replace('1:1 사전 진단 신청</a>','상담 예약 및 선임 문의</a><a class="read-more" href="#expertise">업무 분야 보기 ↓</a>')
-s=s.replace('로퍼스트법률사무소 변호사 소개 ↗</a>','로퍼스트법률사무소 변호사 소개 ↗</a><div class="bio-path"><a href="'+naver[:-1]+'">네이버 블로그 ↗</a><a href="cases.html">수행사례 →</a><a href="issues.html">실무쟁점 →</a></div>')
+s=s.replace('로퍼스트법률사무소 변호사 소개 ↗</a>','로퍼스트법률사무소 변호사 소개 ↗</a><div class="bio-path"><a href="'+naver[:-1]+'">네이버 블로그 ↗</a><a href="cases.html">수행사례 →</a><a href="issues.html">실무쟁점 →</a><a href="questions.html">법률질문 →</a></div>')
 profile_html='<a href="'+E(profiles['lawtalk'])+'">로톡 프로필 ↗</a>'
 if maps:profile_html+='<a href="'+E(maps)+'">구글 지도 ↗</a>'
 s=add(s,'<a href="cases.html">수행사례 →</a>',profile_html)
@@ -188,15 +188,18 @@ s=part(s,'<div class="expertise-grid','</section>','<div class="fields">'+cards+
 s=part(s,'// 전문 분야 아코디언','</script>','')
 cases=s[s.index('<section id="cases">'):s.index('</section>',s.index('<section id="cases">'))+10]
 notes='<section id="practical" class="papers"><div><p class="section-label">Practice Notes</p><h2 class="section-title">실무쟁점</h2>'
-for a in [x for x in articles if x['match'].startswith(('issue-','question-'))][:3]:
+for a in [x for x in articles if x['match'].startswith('issue-')][:3]:
  n=a['match']
  category=E({'issue-001':'노동','issue-002':'보험','issue-003':'임대차','issue-004':'상속'}.get(n,a['kind']))
  notes+=f'<a href="{n}.html">'+E(info[n].title.split('|')[0].strip())+'<span>'+category+'　→</span></a>'
 notes+='<a href="issues.html">실무쟁점 전체 보기 →</a></div></section>'
-links='<section id="reading" class="papers"><div><p class="section-label">Selected Writing</p><h2 class="section-title">글 모아보기</h2>'
-for a in articles[:4]:
- links+='<a href="'+a['match']+'.html"><div>'+E(a['title'])+'</div><span>'+E(a['kind'])+' →</span></a>'
-links+='<a href="reading.html">지난 글 검색 · 글 모아보기 →</a></div></section>'
+questions=[dict(href=a['match']+'.html',title=a['title'],label=posts[a['match']]['label'],desc=posts[a['match']]['desc'],tags=a['tags']) for a in articles if a['match'].startswith('question-')]
+questions.extend(publish.inline_questions(topics))
+links='<section id="questions" class="papers"><div><p class="section-label">Questions &amp; Answers</p><h2 class="section-title">법률질문</h2>'
+for q in questions[:3]:
+ links+=f'<a href="{E(q["href"])}"><div>{E(q["title"])}</div><span>{E(q["label"])} →</span></a>'
+links+='<a href="questions.html">법률질문 전체 보기 →</a></div></section>'
+links+='<div id="reading"><a href="reading.html">수행사례 · 실무쟁점 · 법률질문 통합 검색 →</a></div>'
 s=part(s,'<!-- PRACTICAL ISSUES -->','<section id="contact">',cases+notes+links)
 s=s.replace('신한솔 변호사가<br>직접 상담하고 검토합니다','상담 예약 및 선임 문의').replace('초기 상담부터 사건 종결까지,<br>\n    신한솔 변호사가 직통으로 소통합니다.','개별 사건의 법률상담과 자료 검토는 유료입니다.<br>문의하시면 상담 가능 여부와 일정, 비용을 먼저 알려드립니다.').replace('사건 개요를 미리 작성해 주시면 신한솔 변호사가 직접 검토 후 연락드립니다.','예약 문의에는 비용이 들지 않습니다. 접수 후 일정을 협의해 예약을 확정합니다.')
 s=s.replace('1:1 사건 사전진단','상담 예약 및 선임 문의').replace('사건 개요를 남겨 주시면 신한솔 변호사가 직접 확인한 뒤 연락드립니다.\n        정확한 법률용어를 쓰지 않아도 됩니다.','개별 법률상담과 기록 검토는 유료입니다. 문의 단계에서는 상담 가능 여부와 일정, 비용을 안내합니다.').replace('1:1 사전 진단 신청하기','문의 작성하기').replace('사전진단 접수하기','문의 접수하기').replace('사전진단이 접수되었습니다.','문의가 접수되었습니다.').replace('사전<br>진단','상담<br>문의').replace('1:1 사전진단','상담 문의')
@@ -215,11 +218,19 @@ def story(a):
  anchor='post-'+a['id'] if a.get('id') else n
  detail='<span style="display:block;color:#595451;font-size:14px;line-height:1.75;margin-top:4px">'+E(info[n].desc)+'</span>'
  return '<article class="story" id="'+anchor+'"><small>'+E(a['kind'])+'</small><a href="'+n+'.html">'+E(a['title'])+' →'+detail+'</a>'+chips+'</article>'
-for n,label,body in [('reading','글 모아보기',articles)]:
+def question_story(q):
+ chips=''.join(f'<button class="tag" type="button" data-tag="{E(tag)}">#{E(tag)}</button>' for tag in q['tags'] if tag!=q['label'])
+ return f'<article class="story"><small>{E(q["label"])}</small><a href="{E(q["href"])}">{E(q["title"])} →<span class="excerpt">{E(q["desc"])}</span></a>{chips}</article>'
+for n,label in [('reading','글 모아보기'),('questions','법률질문')]:
  if (src/(n+'.html')).exists():raise ValueError('경로 확인 '+n)
  groups2=(here/'find.tpl').read_text()
- groups2+='<section class="group"><h2>수행사례와 실무쟁점</h2>'+''.join(story(a) for a in body)+'</section>'
- lead='신한솔 변호사가 직접 맡은 사건과 실무에서 마주한 쟁점을 모았습니다.'
+ if n=='questions':
+  lead='형사사건과 민사소송, 기업 자문, 노동 및 산재에 관한 질문에 신한솔 변호사가 답합니다.'
+  groups2=groups2.replace('제목 · 본문 미리보기 · 태그 검색','법률질문 검색').replace('형사공탁, 차용증, 퇴직금 등','경찰조사, 차용증, 산재 등')
+ else:
+  lead='수행사례와 실무쟁점, 법률질문을 함께 찾아보실 수 있습니다.'
+  groups2+='<section class="group"><h2>수행사례와 실무쟁점</h2>'+''.join(story(a) for a in articles if not a['match'].startswith('question-'))+'</section>'
+ groups2+='<section class="group" aria-label="법률질문">'+('<h2>법률질문</h2>' if n=='reading' else '')+''.join(question_story(q) for q in questions)+'</section>'
  vals=dict(ga=ga,url=url(n),title=label+' | 신한솔 변호사',desc=lead,heading=label,label='신한솔 변호사',profile=LAW)
  page=re.sub('<main>.*?</main>',lambda m:'<main>'+groups2+'</main>',template,flags=re.S)
  page=re.sub(r'@@(\w+)@@',lambda m:vals.get(m[1],m[0]),page)
@@ -235,6 +246,8 @@ for n,s in result.items():
  if n in legacy:s=re.sub(r'(?:1:1 *)?사전 *진단(?: *신청(?:하기)?)?', '상담 예약 및 선임 문의',s)
  if n in posts:
   bl=by_page.get(n)
+  if n.startswith('question-'):
+   s=add(s,'</body>','<nav aria-label="법률질문 목록" style="margin:24px auto;max-width:760px;padding:0 5%"><a href="questions.html">← 법률질문 전체 보기</a></nav>')
   extras=('<a href="'+naver+bl['id']+'">네이버 원문 읽기 ↗</a><br>' if bl and naver+bl['id'] not in s else '')
   if '<!-- Orbit start back -->' in s:
    m=re.search(r'<!-- Orbit start back -->.*?<!-- Orbit end -->',s,re.S)[0]
@@ -243,7 +256,7 @@ for n,s in result.items():
    pos=next((mark for mark in ['<div class="case-cta">','<div class="cta">','<section class="cta">','<footer','</body>'] if mark in s),'</body>')
    s=s.replace(pos,m.replace('href="index.html#about"','href="about.html"')+pos,1)
  if n!='index' and not n.startswith('insight'):
-  links=[('index.html','첫 화면'),('about.html','신한솔 변호사'),('guide-criminal-lawyer.html','선임 안내'),('guide-fees.html','비용과 범위'),('index.html#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점'),('reading.html','글 모아보기'),('index.html#contact','상담·선임 문의')]
+  links=[('index.html','첫 화면'),('about.html','신한솔 변호사'),('guide-criminal-lawyer.html','선임 안내'),('guide-fees.html','비용과 범위'),('index.html#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점'),('questions.html','법률질문'),('reading.html','글 모아보기'),('index.html#contact','상담·선임 문의')]
   s=add(s,'</body>','<div role="navigation" aria-label="둘러보기" style="display:flex;gap:10px 22px;flex-wrap:wrap;justify-content:center;padding:26px 20px;background:#391010">'+''.join(f'<a style="color:#fff4e5;text-decoration:none;font-size:14px;padding:6px" href="{u}">{label}</a>' for u,label in links if u!=n+'.html')+'</div>')
  if n.startswith('insight'):s=raw[n].replace('</head>','<meta name="robots" content="noindex,follow"></head>').replace('1:1 사전 진단 신청하기','상담 예약 및 선임 문의')
  result[n]=s
