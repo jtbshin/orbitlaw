@@ -1574,6 +1574,60 @@
     }
   }
 
+
+  /* Consultation details and intake */
+#contact{word-break:keep-all;overflow-wrap:anywhere;padding:clamp(38px,5vw,72px) 24px 56px;background:var(--burgundy)}
+#contact .section-title{margin:0 auto 18px;font-size:clamp(26px,3vw,41px);letter-spacing:-.035em}
+#contact .section-label{color:var(--gold-light);margin-bottom:13px}
+.lead,.rate p,.faq p,.contact-notice{text-wrap:pretty}
+.lead{font-size:clamp(15px,1.42vw,18px);line-height:1.8;color:var(--cream)}
+.rate,.faq{width:min(100%,680px);margin:28px auto;border-top:1px solid #c5a55a70}
+.rate{border-bottom:1px solid #c5a55a70;padding:20px 12px 23px}
+.rate h3{font:600 clamp(19px,2vw,24px)/1.6 'Noto Serif KR','Noto Serif CJK KR','Batang',serif;color:#f2d69e;margin-bottom:6px}
+.rate h3 span{font-size:.8em;margin-left:.48em}
+.rate b{font-size:1.18em;letter-spacing:.015em}
+.rate p{font-size:16px;line-height:1.75;color:var(--cream)}
+.rate p+p{font-size:15px;color:#e9dac4;max-width:510px;margin:6px auto 0;text-wrap:balance}
+#contact .contact-btn,#contact .contact-btn-tel{font-size:16px;letter-spacing:.02em;padding:17px 30px;min-width:254px}
+#contact .contact-btn-tel{color:#f4d692}
+#contact .contact-notice{margin-top:13px;font-weight:400;letter-spacing:0}
+.faq{margin-top:32px;text-align:left}
+.faq details{border-bottom:1px solid #c5a55a70}
+ .faq summary{list-style:none;cursor:pointer}.faq summary::-webkit-details-marker{display:none}
+.faq summary{display:flex;align-items:center;justify-content:space-between;color:var(--cream);gap:15px;font-size:16px;line-height:1.5;padding:18px 4px}
+.faq summary::after{content:"＋";color:var(--gold-light);font-size:20px}
+.faq details[open] summary::after{content:"－"}
+.faq p{padding:0 4px 20px;color:#e9dac4;line-height:1.9;font-size:15px}
+.office-info{border-top:none;margin-top:0;padding-top:10px}
+.consult-dialog{padding:0;outline:none;word-break:keep-all;overflow-wrap:anywhere}
+.consult-header{padding-top:20px}
+.consult-intro{line-height:1.8}.consult-intro strong{color:var(--burgundy)}
+.intents{grid-template-columns:1fr 1fr}.intents .consult-option:last-child{grid-column:1/-1}
+.intents .consult-option span{height:100%;display:block;font-size:14px;min-height:auto}
+.intents small{display:block;font-weight:400;margin-top:4px;font-size:13px}
+.consult-option span:before{content:'';display:inline-block;width:13px;height:13px;border:1px solid #b5977e;border-radius:50%;margin-right:7px;vertical-align:-2px;flex-shrink:0}
+.consult-option input:checked+span:before{background:var(--burgundy);box-shadow:inset 0 0 0 3px white}
+.soon{grid-template-columns:1fr 1fr 1.5fr}
+.soon .consult-option span{justify-content:center;padding:10px 3px;min-height:44px}
+.consult-fieldset{min-width:0;margin-bottom:22px}
+.deadline{margin:16px 0 8px;font-size:14px}.deadline small{font-weight:400}
+.consult-textarea{min-height:112px}.consult-input,.consult-textarea{font-size:16px}
+.confirm{text-align:center;margin:12px 0}
+.consult-help,.consult-caution,.consult-privacy-details,.confirm{font-size:13px;line-height:1.7;color:#79594e}
+.consult-privacy-details summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){
+#contact{padding:33px 18px 42px}
+.rate{padding:15px 1px 17px;margin:20px auto}
+.rate p{font-size:14px;text-wrap:balance}.rate p+p{font-size:13px}
+.lead{font-size:14px}#contact .contact-notice{font-size:13px}
+#contact .contact-btn,#contact .contact-btn-tel{padding:14px 3px;min-width:0;font-size:15px}
+.contact-btn-wrap{gap:10px}.faq{margin-top:23px}.faq summary{font-size:14px;padding:14px 2px}.faq p{font-size:14px}
+.consult-title{padding-right:34px;font-size:22px}
+.intents{grid-template-columns:1fr;gap:7px}.intents .consult-option span{padding:11px}.intents small{font-size:12px}
+.consult-intro{font-size:13px}.consult-emergency{font-size:12px;padding:10px}
+.soon{gap:5px}.soon .consult-option span{font-size:12px}
+.consult-contact-options{gap:5px}.consult-contact-option span{padding:10px 8px}
+}
 </style>
 
 <!-- Cloudflare Turnstile -->
@@ -1857,22 +1911,32 @@
 </section>
 <section id="contact">
   <p class="section-label">Consultation</p>
-  <h2 class="section-title" style="max-width:640px; margin:0 auto 24px;">
-    신한솔 변호사가<br>직접 상담하고 검토합니다
-  </h2>
-  <p class="contact-sub">
-    초기 상담부터 사건 종결까지,<br>
-    신한솔 변호사가 직통으로 소통합니다.
-  </p>
+  <h2 class="section-title">상담 예약 및 선임 문의</h2>
+  <p class="lead">신한솔 변호사가 직접 상담합니다.<br>사건을 맡기지 않고 상담만 받으셔도 됩니다.</p>
+  <div class="rate">
+    <h3>법률상담료 <span>1회</span> <b>100,000</b>원</h3>
+    <p>상담 후 해당 사건을 위임하시면 상담료 전액을 착수금에서 공제합니다.</p>
+    <p>별도의 기록 검토나 계속적인 상담이 필요한 경우에는 추가 비용이 발생할 수 있습니다. 이 경우 비용을 미리 안내드립니다.</p>
+  </div>
   <div class="contact-btn-wrap">
     <a class="contact-btn" role="button" tabindex="0" data-consult-open data-consult-source="하단 상담 영역">
-      1:1 사전 진단 신청하기
+      문의 작성하기
     </a>
     <a href="tel:01046879128" class="contact-btn-tel">
-      직통 연결 · 010-4687-9128
+      직통전화 · 010-4687-9128
     </a>
   </div>
-  <p class="contact-notice">사건 개요를 미리 작성해 주시면 신한솔 변호사가 직접 검토 후 연락드립니다.</p>
+  <p class="contact-notice">상담 예약과 선임 가능 여부에 관한 문의는 무료입니다.</p>
+  <div class="faq">
+    <details>
+      <summary>상담 전에 서류를 보내야 하나요?</summary>
+      <p>처음 문의하실 때에는 가지고 계신 서류의 종류와 분량만 알려 주셔도 됩니다. 미리 검토할 자료가 있으면 보내실 방법과 검토 비용을 안내드립니다. 방문 상담 시에는 소장, 판결문, 계약서 등 사건과 관련된 자료를 지참해 주십시오.</p>
+    </details>
+    <details>
+      <summary>서면 작성이나 경찰조사 동석만 맡길 수 있나요?</summary>
+      <p>고소장·답변서·내용증명 작성이나 경찰조사 동석만 필요한 경우에도 문의하실 수 있습니다. 사건의 내용과 진행 경과를 확인한 뒤 맡을 수 있는 업무의 범위와 비용을 안내드립니다.</p>
+    </details>
+  </div>
 
   <div class="office-info">
     <p class="office-label">Office</p>
@@ -1886,15 +1950,12 @@
   <section class="consult-dialog" role="dialog" aria-modal="true" aria-labelledby="consultTitle">
     <header class="consult-header">
       <p class="consult-kicker">Private Consultation</p>
-      <h2 class="consult-title" id="consultTitle">1:1 사건 사전진단</h2>
+      <h2 class="consult-title" id="consultTitle">상담 예약 및 선임 문의</h2>
       <p class="consult-intro">
-        사건 개요를 남겨 주시면 신한솔 변호사가 직접 확인한 뒤 연락드립니다.
-        정확한 법률용어를 쓰지 않아도 됩니다.
+        <strong>법률상담료 1회 100,000원</strong> · 예약 및 선임 문의는 무료입니다.<br>
+        상담 후 해당 사건을 위임하시면 상담료 전액을 착수금에서 공제합니다.<br>
+        별도의 기록 검토나 계속적인 상담이 필요한 경우에는 추가 비용이 발생할 수 있습니다. 이 경우 비용을 미리 안내드립니다.
       </p>
-      <div class="consult-meta">
-        <span>예상 작성시간 2~3분</span>
-        <span>다른 방문자에게 공개되지 않습니다</span>
-      </div>
       <button type="button" class="consult-close" id="consultClose" aria-label="상담창 닫기">×</button>
     </header>
 
@@ -1914,74 +1975,53 @@
       </div>
 
       <fieldset class="consult-fieldset">
-        <legend class="consult-legend">
-          현재 어떤 문제로 문의하십니까?<span class="consult-required">*</span>
-        </legend>
-        <div class="consult-options">
+        <legend class="consult-legend">어떤 일로 문의하십니까?<span class="consult-required">*</span></legend>
+        <div class="consult-options intents">
           <label class="consult-option">
-            <input type="radio" name="situation" value="수사 중 또는 조사 예정" required>
-            <span>경찰·검찰 조사를 앞두고 있거나 수사 중입니다.</span>
+            <input type="radio" name="intent" value="유료상담" required>
+            <span><b>유료상담을 받고 싶습니다.</b><small>받은 서류를 함께 살펴보고 대응 방향을 상의하고 싶습니다.</small></span>
           </label>
           <label class="consult-option">
-            <input type="radio" name="situation" value="법원 서류 수령">
-            <span>법원으로부터 소장·공소장·소환장 등을 받았습니다.</span>
+            <input type="radio" name="intent" value="서류 작성·사건 위임" required>
+            <span><b>서류 작성이나 사건 위임을 문의합니다.</b><small>답변서 작성, 경찰조사 동석, 소송 등을 맡기고 싶습니다.</small></span>
           </label>
           <label class="consult-option">
-            <input type="radio" name="situation" value="고소·소송·채권회수">
-            <span>타인을 고소하거나 소송으로 돈을 받아야 합니다.</span>
+            <input type="radio" name="intent" value="미정" required>
+            <span><b>아직 정하지 못했습니다.</b></span>
           </label>
-          <label class="consult-option">
-            <input type="radio" name="situation" value="이혼·상속·가족 문제">
-            <span>이혼·상속 등 가족 간의 재산·신분 문제입니다.</span>
-          </label>
-          <label class="consult-option">
-            <input type="radio" name="situation" value="회사·노동·행정">
-            <span>회사·근로관계 또는 행정기관 관련 문제입니다.</span>
-          </label>
-          <label class="consult-option">
-            <input type="radio" name="situation" value="기타·잘 모르겠음">
-            <span>기타 또는 어느 항목인지 잘 모르겠습니다.</span>
-          </label>
-        </div>
-      </fieldset>
-
-      <fieldset class="consult-fieldset">
-        <legend class="consult-legend">
-          사안이 얼마나 급합니까?<span class="consult-required">*</span>
-        </legend>
-        <div class="consult-options">
-          <label class="consult-option">
-            <input type="radio" name="urgency" value="매우 급함" required>
-            <span>매우 급합니다. 1주일 안에 조사·재판·답변기한 등이 있습니다.</span>
-          </label>
-          <label class="consult-option">
-            <input type="radio" name="urgency" value="보통">
-            <span>당장 기한이 임박하지는 않았으나 정확한 검토가 필요합니다.</span>
-          </label>
-        </div>
-
-        <div class="consult-conditional" id="urgentDetailWrap">
-          <label class="consult-label" for="urgent_detail" style="font-size:13px;margin-top:12px;">
-            가장 가까운 일정이나 기한이 있다면 적어 주십시오.
-            <span style="font-weight:400;color:var(--text-light);">선택</span>
-          </label>
-          <input class="consult-input" type="text" id="urgent_detail" name="urgent_detail"
-                 maxlength="120" placeholder="예: 7월 22일 경찰 조사 / 7월 25일 답변서 제출기한">
         </div>
       </fieldset>
 
       <div class="consult-fieldset">
-        <label class="consult-label" for="case_summary">
-          사건 개요를 적어 주십시오.<span class="consult-required">*</span>
-        </label>
-        <p class="consult-help">
-          누가, 언제, 무엇을, 어떻게 했는지를 중심으로 친구에게 이야기하듯 시간 순서대로 적어 주십시오.
-          500자 안팎이면 충분하며, 정확한 법률용어를 사용하지 않아도 됩니다.
+        <label class="consult-label" for="case_summary">현재 상황과 원하시는 도움<span class="consult-required">*</span></label>
+        <p class="consult-help" id="summaryHelp">
+          두세 문장으로 간단히 적어 주십시오(15~500자). 주민등록번호나 계좌번호는 적지 마십시오.
         </p>
-        <textarea class="consult-textarea" id="case_summary" name="case_summary" maxlength="1500" required
-          placeholder="예: 지난해 지인에게 3,000만 원을 빌려주고 차용증을 받았는데, 약속한 날짜가 지나도 일부만 갚고 연락을 피하고 있습니다. 계좌이체 내역과 카카오톡이 있는데 소송을 하면 받을 수 있는지 궁금합니다."></textarea>
-        <p class="consult-counter"><span id="summaryCount">0</span> / 1,500</p>
+        <textarea class="consult-textarea" id="case_summary" name="case_summary" minlength="15" maxlength="500"
+          aria-describedby="summaryHelp" required placeholder="예) 이혼소장을 받았습니다. 재산목록을 어떻게 작성할지 상담받고 싶습니다."></textarea>
+        <p class="consult-counter"><span id="summaryCount">0</span> / 500</p>
       </div>
+
+      <fieldset class="consult-fieldset">
+        <legend class="consult-legend">일주일 안에 조사·재판이나 서류 제출기한이 있습니까?<span class="consult-required">*</span></legend>
+        <div class="consult-options soon">
+          <label class="consult-option">
+            <input type="radio" name="urgency" value="예" required>
+            <span>예</span>
+          </label>
+          <label class="consult-option">
+            <input type="radio" name="urgency" value="아니요" required>
+            <span>아니요</span>
+          </label>
+          <label class="consult-option">
+            <input type="radio" name="urgency" value="잘 모르겠습니다" required>
+            <span>잘 모르겠습니다</span>
+          </label>
+        </div>
+        <label class="consult-label deadline" for="urgent_detail">가까운 일정이나 제출기한 <small>(선택)</small></label>
+        <input class="consult-input" type="text" id="urgent_detail" name="urgent_detail"
+               maxlength="120" placeholder="예) 1월 8일 오후 2시 경찰조사">
+      </fieldset>
 
       <div class="consult-fieldset">
         <label class="consult-label" for="client_name">
@@ -2019,7 +2059,7 @@
                  autocomplete="tel" inputmode="tel" maxlength="20" placeholder="010-0000-0000">
 
           <label class="consult-help" for="contact_detail" style="margin:13px 0 6px;">
-            연락하기 편한 시간이 있다면 적어 주십시오. 선택
+            연락하기 편한 시간 (선택)
           </label>
           <input class="consult-input" type="text" id="contact_detail" name="contact_detail"
                  maxlength="120" placeholder="예: 평일 오후 5시 이후 / 아무 때나 가능">
@@ -2058,24 +2098,26 @@
 
         <p class="consult-caution">
           주민등록번호, 계좌 비밀번호, 신분증 정보 등 불필요한 민감정보는 입력하지 마십시오.
-          사건기록과 증거자료는 상담 후 필요한 경우 별도로 요청합니다.
+          상담 전에 검토할 자료가 있으면 보내실 방법을 안내드립니다.
         </p>
       </div>
 
       <div id="consultTurnstile" class="consult-turnstile" aria-label="자동 접수 방지 확인"></div>
 
       <div class="consult-submit-wrap">
-        <button class="consult-submit" id="consultSubmit" type="submit">사전진단 접수하기</button>
+        <p class="confirm">접수 후 선택하신 방법으로 연락드립니다.<br>상담 예약은 일정을 협의한 뒤 확정됩니다.</p>
+        <button class="consult-submit" id="consultSubmit" type="submit">문의 접수하기</button>
         <p class="consult-status" id="consultStatus" aria-live="polite"></p>
       </div>
     </form>
 
     <div class="consult-success" id="consultSuccess">
       <div class="consult-success-mark">✓</div>
-      <h3>사전진단이 접수되었습니다.</h3>
+      <h3>문의가 접수되었습니다.</h3>
       <p>
         신한솔 변호사가 내용을 직접 확인한 뒤<br>
-        선택하신 방식으로 연락드리겠습니다.
+        선택하신 방식으로 연락드리겠습니다.<br>
+        상담 예약은 일정을 협의한 뒤 확정됩니다.
       </p>
       <p class="consult-receipt" id="consultReceipt"></p>
     </div>
@@ -2233,7 +2275,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   const submitBtn = document.getElementById('consultSubmit');
   const summary = document.getElementById('case_summary');
   const summaryCount = document.getElementById('summaryCount');
-  const urgentWrap = document.getElementById('urgentDetailWrap');
+  const defaultExample = summary.placeholder;
   const sourcePage = document.getElementById('consultSourcePage');
   const sourceButton = document.getElementById('consultSourceButton');
   const startedAt = document.getElementById('consultStartedAt');
@@ -2273,6 +2315,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     startedAt.value = String(Date.now());
 
     overlay.classList.add('active');
+    dialog.scrollTop = 0;
     overlay.setAttribute('aria-hidden', 'false');
     document.body.classList.add('consult-modal-open');
 
@@ -2293,6 +2336,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
       if (!window.confirm('작성 중인 내용이 있습니다. 상담창을 닫으시겠습니까?')) return;
     }
 
+    if (hasDraft && !isSubmitting && !success.classList.contains('visible')) resetConsultation();
     overlay.classList.remove('active');
     overlay.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('consult-modal-open');
@@ -2305,7 +2349,8 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     form.classList.remove('hidden');
     success.classList.remove('visible');
     summaryCount.textContent = '0';
-    urgentWrap.classList.remove('visible');
+    summary.placeholder = defaultExample;
+    summary.setCustomValidity('');
     phoneWrap.classList.remove('visible');
     emailWrap.classList.remove('visible');
     phoneInput.required = false;
@@ -2315,7 +2360,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     isSubmitting = false;
     pendingPayload = null;
     submitBtn.disabled = false;
-    submitBtn.textContent = '사전진단 접수하기';
+    submitBtn.textContent = '문의 접수하기';
 
     if (window.turnstile && turnstileWidgetId !== null) {
       window.turnstile.reset(turnstileWidgetId);
@@ -2347,7 +2392,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
         console.error('Turnstile client error:', errorCode);
         isSubmitting = false;
         submitBtn.disabled = false;
-        submitBtn.textContent = '사전진단 접수하기';
+        submitBtn.textContent = '문의 접수하기';
         status.textContent =
           '자동 접수 방지 확인에 실패했습니다. 오류코드: ' +
           String(errorCode || '알 수 없음');
@@ -2356,7 +2401,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
       'timeout-callback': function() {
         isSubmitting = false;
         submitBtn.disabled = false;
-        submitBtn.textContent = '사전진단 접수하기';
+        submitBtn.textContent = '문의 접수하기';
         status.textContent =
           '자동 접수 방지 확인 시간이 초과되었습니다. 다시 눌러 주십시오.';
       },
@@ -2364,7 +2409,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
       'unsupported-callback': function() {
         isSubmitting = false;
         submitBtn.disabled = false;
-        submitBtn.textContent = '사전진단 접수하기';
+        submitBtn.textContent = '문의 접수하기';
         status.textContent =
           '현재 브라우저에서는 자동 접수 방지 기능을 사용할 수 없습니다.';
       },
@@ -2373,7 +2418,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
         if (isSubmitting) {
           isSubmitting = false;
           submitBtn.disabled = false;
-          submitBtn.textContent = '사전진단 접수하기';
+          submitBtn.textContent = '문의 접수하기';
           status.textContent =
             '보안 확인 시간이 만료되었습니다. 다시 접수해 주십시오.';
         }
@@ -2405,14 +2450,17 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     const selected =
       form.querySelector('input[name="contact_preference"]:checked');
 
+    const intent = form.elements.intent.value;
+    const deadline = form.elements.urgency.value;
+    const schedule = document.getElementById('urgent_detail').value.trim();
+    // The intake service accepts only legacy situation and urgency values.
+    // Keep the exact answers in the summary and flag uncertain dates for review.
+    const flag = deadline === '잘 모르겠습니다' ? ' · 기한 확인 필요' : '';
     return {
-      situation:
-        form.querySelector('input[name="situation"]:checked').value,
-      urgency:
-        form.querySelector('input[name="urgency"]:checked').value,
-      urgent_detail:
-        document.getElementById('urgent_detail').value.trim(),
-      case_summary: summary.value.trim(),
+      situation: '기타·잘 모르겠음',
+      urgency: deadline === '아니요' ? '보통' : '매우 급함',
+      urgent_detail: schedule || (flag ? '기한 확인 필요' : ''),
+      case_summary: '[문의 목적: ' + intent + '] [일주일 내 기한: ' + deadline + flag + ']\n' + summary.value.trim(),
       client_name:
         document.getElementById('client_name').value.trim(),
       contact_preference: selected.value,
@@ -2507,7 +2555,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
       isSubmitting = false;
       pendingPayload = null;
       submitBtn.disabled = false;
-      submitBtn.textContent = '사전진단 접수하기';
+      submitBtn.textContent = '문의 접수하기';
     }
   }
 
@@ -2543,17 +2591,20 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   });
 
   summary.addEventListener('input', () => {
+    summary.setCustomValidity('');
     summaryCount.textContent =
       summary.value.length.toLocaleString('ko-KR');
   });
 
-  document.querySelectorAll('input[name="urgency"]').forEach(input => {
-    input.addEventListener('change', () => {
-      urgentWrap.classList.toggle(
-        'visible',
-        input.value === '매우 급함' && input.checked
-      );
-    });
+  const examples = {
+    '유료상담': '대여금 청구 소장을 받았습니다. 이미 갚은 돈을 어떻게 입증할지 상담받고 싶습니다.',
+    '서류 작성·사건 위임': '다음 주에 첫 경찰조사가 있습니다. 조사 전 상담과 당일 동석을 함께 의뢰하고 싶습니다.',
+    '미정': '아버지가 돌아가신 뒤 독촉장이 왔습니다. 어떤 도움을 받아야 할지 모르겠습니다.'
+  };
+  form.addEventListener('change', event => {
+    if (event.target.name === 'intent') {
+      summary.placeholder = '예) ' + examples[event.target.value];
+    }
   });
 
   document.querySelectorAll(
@@ -2583,6 +2634,9 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     status.textContent = '';
     updateContactFields();
 
+    if (isSubmitting) return;
+    summary.setCustomValidity(summary.value.trim().length < 15 ?
+      '현재 상황과 원하시는 도움을 15자 이상 적어 주십시오.' : '');
     if (!form.checkValidity()) {
       form.reportValidity();
       status.textContent = '필수 항목을 확인해 주십시오.';

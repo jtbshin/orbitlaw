@@ -357,7 +357,7 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
            '', '## 변호사와 사무소', '',f'- [변호사 소개]({url("about")})',
            '- 사무실: 대구광역시 수성구 '+office['address']['streetAddress'],
            '- [상담 예약 및 선임 문의]('+BASE+'#contact) · 변호사 직통 '+office['telephone'],
-           '- 예약 문의는 무료이며 개별 사건의 상담과 자료 검토는 유료입니다.',
+           '- 예약 문의는 무료이며 법률상담료는 1회 100,000원입니다. 상담 후 해당 사건을 위임하시면 상담료 전액을 착수금에서 공제합니다. 별도의 기록 검토나 계속적인 상담이 필요한 경우에는 추가 비용이 발생할 수 있습니다. 이 경우 비용을 미리 안내드립니다.',
            '- 취급 업무: '+', '.join(person['knowsAbout']),
            '- 외부 프로필: '+' · '.join(person['sameAs']),'',entries['about'][2],'',
            '## 글 찾기','',summary,'']

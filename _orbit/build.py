@@ -201,10 +201,7 @@ for q in questions[:3]:
 links+='<a href="questions.html">법률질문 전체 보기 →</a></div></section>'
 links+='<div id="reading"><a href="reading.html">수행사례 · 실무쟁점 · 법률질문 통합 검색 →</a></div>'
 s=part(s,'<!-- PRACTICAL ISSUES -->','<section id="contact">',cases+notes+links)
-s=s.replace('신한솔 변호사가<br>직접 상담하고 검토합니다','상담 예약 및 선임 문의').replace('초기 상담부터 사건 종결까지,<br>\n    신한솔 변호사가 직통으로 소통합니다.','개별 사건의 법률상담과 자료 검토는 유료입니다.<br>문의하시면 상담 가능 여부와 일정, 비용을 먼저 알려드립니다.').replace('사건 개요를 미리 작성해 주시면 신한솔 변호사가 직접 검토 후 연락드립니다.','예약 문의에는 비용이 들지 않습니다. 접수 후 일정을 협의해 예약을 확정합니다.')
-s=s.replace('1:1 사건 사전진단','상담 예약 및 선임 문의').replace('사건 개요를 남겨 주시면 신한솔 변호사가 직접 확인한 뒤 연락드립니다.\n        정확한 법률용어를 쓰지 않아도 됩니다.','개별 법률상담과 기록 검토는 유료입니다. 문의 단계에서는 상담 가능 여부와 일정, 비용을 안내합니다.').replace('1:1 사전 진단 신청하기','문의 작성하기').replace('사전진단 접수하기','문의 접수하기').replace('사전진단이 접수되었습니다.','문의가 접수되었습니다.').replace('사전<br>진단','상담<br>문의').replace('1:1 사전진단','상담 문의')
-s=part(s,'누가, 언제, 무엇을, 어떻게','</p>','현재 진행 단계와 다가오는 기한, 상담이나 선임을 원하는 이유를 500자 이내로 적어 주십시오. 주민등록번호나 계좌번호는 적지 마십시오.')
-s=part(s,'placeholder="예: 지난해','</textarea>','placeholder="다음 주 수요일에 첫 경찰 조사가 있습니다. 조사 전 상담과 조사 동석 비용을 알고 싶습니다.">').replace('maxlength="1500"','maxlength="500"').replace('</span> / 1,500','</span> / 500')
+s=s.replace('사전<br>진단','상담<br>문의').replace('1:1 사전진단','상담 문의')
 s=s.replace('신한솔 변호사 | 대구<','대구 신한솔 변호사 | 로퍼스트법률사무소<').replace('신한솔 변호사 | 대구"','대구 신한솔 변호사 | 로퍼스트법률사무소"')
 s=add(s,'</head>','<style id="orbit-v2">'+(here/'ui.css').read_text()+'</style><noscript><style>.fade-up{opacity:1;transform:none}</style></noscript>')
 s=s.replace('/* ── INSIGHT (월간궤도) ── */','')
