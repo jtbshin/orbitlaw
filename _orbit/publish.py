@@ -167,21 +167,15 @@ def cards(result,articles,posts):
         result[listing] = old.replace(needle,needle+'\n'.join(newer[:3] if listing=='index' else newer),1)
 
 
-# These are public, visible service questions, not private prompts or testimonials.
-QUESTIONS = {
-    'criminal': ('대구에서 첫 경찰 조사를 앞두고 있습니다. 상담할 때 무엇을 확인해야 하나요?',
-        '신한솔 변호사는 출석을 요구한 이유와 이미 수사관에게 한 말을 먼저 듣습니다. 조사 전 검토할 기록이 무엇인지, 조사에 동석할지, 조사 뒤 의견서가 필요한지 나누어 상담합니다.'),
-    'electronic-finance': ('통장을 빌려준 사람과 소개한 사람이 함께 조사를 받습니다. 무엇이 다른가요?',
-        '대구 로퍼스트법률사무소 신한솔 변호사는 계좌명의자에게는 카드와 비밀번호를 누구에게 어떻게 건넸는지, 소개한 사람에게는 두 사람이 연락을 시작한 뒤에도 무슨 부탁을 받아 전했는지 묻습니다. 메시지와 거래 내역을 대조해 각자 어느 시점에 무엇을 알았는지 살핍니다.'),
-    'labor': ('사직서를 쓰고 나왔는데 해고인지 상담하려면 무엇이 필요한가요?',
-        '사직서를 쓰기 전후의 대화와 마지막 근무표를 함께 준비해 주십시오. 신한솔 변호사는 출근을 그만두자는 말을 누가 먼저 꺼냈는지, 이후에도 일을 하러 나갔는지, 회사가 어떤 이유로 퇴직 처리했는지 확인합니다.'),
-    'injury': ('근로복지공단의 결정을 받았습니다. 어떤 자료부터 검토하나요?',
-        '근로복지공단 대구지역본부 자문변호사로 활동한 신한솔 변호사가 결정서에 적힌 이유와 통지받은 날짜부터 확인합니다. 사고 경위가 문제라면 작업 기록을, 처음 호소한 증상이 문제라면 초진 기록을 함께 살핍니다.'),
-    'business': ('거래처와 계약서에 적은 대로 일하지 않았습니다. 무엇을 가져가야 하나요?',
-        '처음 계약서와 중간에 달라진 조건을 주고받은 문자, 실제 납품·정산 자료를 함께 준비해 주십시오. 신한솔 변호사는 거래가 달라진 시점과 그 전후에 양측이 해 온 일을 비교합니다.'),
-    'civil': ('빌려준 돈을 받으려는데 송금받은 사람과 갚겠다는 사람이 다릅니다. 누구와 나눈 대화가 필요한가요?',
-        '두 사람과 각각 주고받은 대화를 남겨 두십시오. 신한솔 변호사는 돈이 오간 날짜에 맞춰 누가 돈을 요청했고 누가 어떤 조건으로 갚겠다고 했는지, 일부라도 갚은 사람은 누구인지 확인합니다.')
-}
+def practice_faq(topic):
+    """Use the same reviewed paragraphs for the page, FAQPage and text index."""
+    rows = topic.get('faq', [])
+    for row in rows:
+        if not row['question'].strip() or not isinstance(row['answer'], list) or not row['answer'] or not all(p.strip() for p in row['answer']):
+            raise ValueError('Incomplete FAQ: '+topic['name'])
+    if len({r['question'] for r in rows}) != len(rows):
+        raise ValueError('Duplicate FAQ: '+topic['name'])
+    return rows
 
 def enhance(result,topics,articles,posts,add):
     profile = result['about']
@@ -218,17 +212,26 @@ def enhance(result,topics,articles,posts,add):
     cards(result,articles,posts)
     for slug,t in topics.items():
         n = 'practice-'+slug
-        qa = QUESTIONS.get(slug)
-        if not qa:
-            continue
-        q,a = qa
         doc = result[n]
-        item = section(q,'<p>'+E(a)+'</p>'+link('about','신한솔 변호사의 경력과 수행사례'))
+        items = []
+        for row in practice_faq(t):
+            body = ''.join('<p>'+E(p)+'</p>' for p in row['answer'])
+            if row.get('case'):
+                if row['case'] not in t['docs'] or row['case'] not in posts:
+                    raise ValueError('Unknown related case: '+slug)
+                body += link(row['case'],'관련 수행사례 보기')
+            items.append('<section class="practice-faq"><h2>'+E(row['question'])+'</h2>'+body+'</section>')
+        if items:
+            # Pages with no linked article omit the related articles section.
+            anchors = ('관련 글', '선임을 고민하고 계시다면', '함께 살펴볼 업무')
+            at = next('<section><h2>'+heading+'</h2>' for heading in anchors if '<section><h2>'+heading+'</h2>' in doc)
+            doc = add(doc,at,''.join(items))
+            doc = add(doc,'</head>','<style>.practice-faq p+p{margin-top:1em}.practice-faq h2{margin-bottom:14px;text-wrap:balance}</style>')
         counts_by_kind = [sum(k.startswith(prefix+'-') for k in t['docs']) for prefix in ('case','issue','question')]
         tally = ' · '.join(f'{name} {count}편' for count,name in zip(counts_by_kind,['수행사례','실무쟁점','법률질문']) if count)
         if tally:
             doc = doc.replace('<h2>관련 글</h2>', '<h2>관련 글</h2><p class="orbit-count">'+tally+'</p>')
-        doc = add(doc,'</main>',item)
+        doc = add(doc,'</main>',section('변호사 소개',link('about','신한솔 변호사의 경력과 수행사례')))
         result[n] = doc
     return summary
 
@@ -292,12 +295,12 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
                 node['@id']=page_id
                 node['mainEntity']=ref(person)
         if slug:
-            qas=([QUESTIONS[slug]] if slug in QUESTIONS else [])+[(q,a) for q,a in topics[slug]['sections'] if q.endswith('?')]
+            qas=[(r['question'],' '.join(r['answer'])) for r in practice_faq(topics[slug])]
             page={'@type':'WebPage','url':page_id,'@id':page_id,'isPartOf':ref(website),'name':topics[slug]['name'],'author':ref(person),'about':{'@id':service_id(slug)}}
             if qas:
                 page.update({'@type':'FAQPage','mainEntity':[{'@type':'Question','name':q,'acceptedAnswer':{'@type':'Answer','text':a}} for q,a in qas]})
                 for q,a in qas:
-                    if E(q) not in s or E(a) not in s:
+                    if '<h2>'+E(q)+'</h2>' not in s or compact(a) not in compact(Text(s).body):
                         raise ValueError('Invisible FAQ '+slug)
             nodes.append(page)
         if n in posts:
@@ -340,6 +343,8 @@ def render(result,topics,articles,posts,refs,person,office,website,url,add,encod
             if n.startswith('practice-'):
                 topic=topics[n[9:]]
                 line+=' · '+', '.join(q for q,a in topic['sections'])
+                for row in practice_faq(topic):
+                    line+='\n  - '+row['question']
                 relevant=[k for k in topic['docs'] if k in posts]
                 if relevant:
                     line+='\n  - 관련 글: '+' · '.join(f'[{posts[k]["title"]}]({url(k)})' for k in relevant)
