@@ -4,6 +4,7 @@
 
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="campaign.js"></script>
 <title>신한솔 변호사 | 대구</title>
 <meta name="description" content="대구 로퍼스트법률사무소 신한솔 변호사의 형사·노동·산재·기업법무·민사소송 업무와 수행사례를 소개합니다. 어디까지 인정하고, 무엇을 다툴 것인가.">
 
@@ -2289,7 +2290,14 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   let lastFocused = null;
   let turnstileWidgetId = null;
   let pendingPayload = null;
+  let pendingInquiryPurpose = null;
   let isSubmitting = false;
+
+  const inquiryPurposes = {
+    '유료상담': 'paid_consultation',
+    '서류 작성·사건 위임': 'document_or_case',
+    '미정': 'undecided'
+  };
 
   function trackEvent(name, params) {
     if (typeof window.gtag === 'function') {
@@ -2298,6 +2306,9 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   }
 
   function campaignParams() {
+    if (typeof window.orbitCampaignParams === 'function') {
+      return window.orbitCampaignParams();
+    }
     const params = new URLSearchParams(window.location.search);
     return {
       utm_source: params.get('utm_source') || '',
@@ -2359,6 +2370,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     receipt.textContent = '';
     isSubmitting = false;
     pendingPayload = null;
+    pendingInquiryPurpose = null;
     submitBtn.disabled = false;
     submitBtn.textContent = '문의 접수하기';
 
@@ -2525,8 +2537,8 @@ document.querySelectorAll('.expertise-card').forEach(card => {
       }
 
       trackEvent('consult_submit', {
-        source_button: sourceButton.value,
-        situation: pendingPayload.situation,
+        source_button: pendingPayload.source_button,
+        inquiry_purpose: pendingInquiryPurpose,
         contact_preference: pendingPayload.contact_preference
       });
 
@@ -2554,6 +2566,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     } finally {
       isSubmitting = false;
       pendingPayload = null;
+      pendingInquiryPurpose = null;
       submitBtn.disabled = false;
       submitBtn.textContent = '문의 접수하기';
     }
@@ -2668,6 +2681,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
 
     isSubmitting = true;
     pendingPayload = buildPayload();
+    pendingInquiryPurpose = inquiryPurposes[form.elements.intent.value] || 'undecided';
     submitBtn.disabled = true;
     submitBtn.textContent = '보안 확인 중…';
 

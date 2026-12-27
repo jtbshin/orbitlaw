@@ -260,6 +260,10 @@ for n,s in result.items():
 
 out.mkdir(parents=True,exist_ok=True)
 publish.render(result,topics,articles,posts,refs,person,office,website,url,add,encode,out,summary)
+campaign_tag='<script src="campaign.js"></script>'
+(out/'campaign.js').write_bytes((src/'campaign.js').read_bytes())
+for n,s in result.items():
+ if campaign_tag not in s:result[n]=add(s,'</head>',campaign_tag+'\n')
 for n,s in result.items():(out/(n+'.html')).write_text(s)
 urls=[url(n) for n in result if not n.startswith("insight")]
 (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{E(u)}</loc></url>\n' for u in urls)+'</urlset>\n')

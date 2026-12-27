@@ -21,7 +21,7 @@ with TemporaryDirectory() as temp:
     work=Path(temp)
     src=work/'src'
     src.mkdir()
-    for p in [*root.glob('*.html'),root/'sitemap.xml']:
+    for p in [*root.glob('*.html'),root/'sitemap.xml',root/'campaign.js']:
         shutil.copy(p,src/p.name)
     build(work/'before')
     additions={'case':'공무집행방해와 형사공탁', 'issue':'프리랜서의 퇴직금', 'question':'계좌명의자와 소개인을 어떻게 구분합니까?'}
