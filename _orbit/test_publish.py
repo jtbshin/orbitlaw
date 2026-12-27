@@ -47,8 +47,22 @@ with TemporaryDirectory() as temp:
     assert 'question-99998.html' not in text('issues.html')
     assert 'issue-99998.html' not in text('questions.html')
     assert 'questions.html' in text('sitemap.xml')
-    assert 'practice-criminal.html#faq-statement' in text('questions.html')
-    assert 'id="faq-statement"' in text('practice-criminal.html')
+    anchors=['statement','consultation','resignation','medical-report','supply','price','account','introduction','loan','transfer']
+    for number,anchor in enumerate(anchors,4):
+        filename=f'question-{number:03}.html'
+        original=text(filename)
+        title=re.search('<title>(.*?)</title>',original)[1].split('|')[0].strip()
+        heading=re.search('<h1>(.*?)</h1>',original)[1]
+        assert title!=heading and obj(out/filename,'Article')['headline']==heading
+        assert obj(out/filename,'FAQPage')['mainEntity'][0]['name']==heading
+        topic=re.search('name="orbit-topics" content="([^"]+)"',original)[1]
+        practice=text('practice-'+topic+'.html')
+        assert f'id="faq-{anchor}"' in practice and f'href="{filename}"' in practice
+        assert text('questions.html').count(f'href="{filename}"')==1
+        assert '#faq-'+anchor not in text('questions.html')
+    for a,b in [('case-011','question-004'),('question-010','question-011'),('case-009','question-001')]:
+        assert f'href="{b}.html"' in text(a+'.html')
+        assert f'href="{a}.html"' in text(b+'.html')
     assert obj(out/'question-99998.html','BreadcrumbList')['itemListElement'][-2]['item'].endswith('/questions.html')
     for page,bad in [('issues','/question-'),('questions','/issue-')]:
         links=obj(out/(page+'.html'),'CollectionPage')['mainEntity']['itemListElement']

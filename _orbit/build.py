@@ -85,8 +85,22 @@ def crumb(chain):
  return {'@type':'BreadcrumbList','itemListElement':[{'@type':'ListItem','position':i,'name':label,'item':url(k)} for i,(k,label) in enumerate(chain,1)]}
 def attach(s,items):
  return add(s,'</head>',block('graph','<script type="application/ld+json">'+encode({'@context':'https://schema.org','@graph':items})+'</script>'))
+# Related reading is bidirectional. Existing hand-written links take priority.
+reading_links=defaultdict(list)
+for post,details in posts.items():
+ for target in details['meta'].get('orbit-related','').split():
+  if target not in posts or target==post:
+   raise ValueError('Check related article: '+post+' -> '+target)
+  for a,b in ((post,target),(target,post)):
+   if b not in reading_links[a]:reading_links[a].append(b)
+
 def doclink(entry):
  n,_,anchor=entry.partition('#')
+ if n.startswith('question-'):
+  old=posts[n]['meta'].get('orbit-anchor','')
+  if old and not re.fullmatch(r'faq-[a-z0-9-]+',old):raise ValueError('Invalid anchor: '+old)
+  attrs=f' id="{old}" style="scroll-margin-top:24px"' if old else ''
+  return f'<a{attrs} href="{n}.html">{E(posts[n]["title"])} →</a>'
  name=('압수된 휴대폰을 돌려받는 법 · 월간 궤도 제7호' if anchor else re.sub('^\\[.*?\\] *','',info[n].title.split('|')[0].strip()))
  return '<a href="'+n+'.html'+('#'+anchor if anchor else '')+'">'+E(name)+'</a>'
 def cross(n):
@@ -116,7 +130,7 @@ for n,s in raw.items():
   else:
    main={'@type':'Article','headline':data.title.split('|')[0].strip(),'author':ident(person),'publisher':ident(office),'mainEntityOfPage':url(n),'url':url(n),'description':data.desc,'inLanguage':'ko-KR'}
   s=add(s,'</body>',cross(n))
- chain.append((n,data.title.split('|')[0].strip()))
+ chain.append((n,posts[n]['title'] if n.startswith('question-') else data.title.split('|')[0].strip()))
  result[n]=attach(s,[person,office,website,crumb(chain)]+([main] if main else []))
 template=(here/'practice.tpl').read_text()
 
@@ -249,6 +263,13 @@ for n,s in result.items():
   if '<!-- Orbit start back -->' in s:
    m=re.search(r'<!-- Orbit start back -->.*?<!-- Orbit end -->',s,re.S)[0]
    s=s.replace(m,'')
+   recommended=[]
+   for dest in reading_links[n]:
+    if f'href="{dest}.html"' in s:continue
+    title=E(posts[dest]['title'])
+    recommended.append(f'<a href="{dest}.html" style="display:block;color:#611e21;margin-top:10px;overflow-wrap:anywhere">{title} →</a>')
+   if recommended:
+    extras+='<div style="border-top:1px solid #d8d4cb;margin-top:18px;padding-top:14px"><strong>함께 읽을 글</strong>'+''.join(recommended)+'</div>'
    m=m.replace('</aside>',extras+'</aside>').replace('#274354','#611e21')
    pos=next((mark for mark in ['<div class="case-cta">','<div class="cta">','<section class="cta">','<footer','</body>'] if mark in s),'</body>')
    s=s.replace(pos,m.replace('href="index.html#about"','href="about.html"')+pos,1)
