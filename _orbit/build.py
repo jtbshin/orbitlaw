@@ -10,6 +10,7 @@ here = Path(__file__).resolve().parent
 parser=argparse.ArgumentParser()
 parser.add_argument("source",type=Path)
 parser.add_argument("output",type=Path)
+parser.add_argument('--rss',help='Audit a local XML file or fetch the live feed (live). Never republish feed entries.')
 args=parser.parse_args()
 src,out=args.source.resolve(),args.output.resolve()
 if src==out or (out.exists() and any(out.iterdir())): raise SystemExit('별도의 빈 출력 폴더를 지정하세요.')
@@ -171,6 +172,14 @@ for n,p in posts.items():
   post_ids.add(entry['id'])
   by_page[n]=entry
  articles.append(entry)
+if args.rss:
+ import feed
+ links={a['id']:a['match'] for a in articles if a.get('id')}
+ if args.rss=='live':
+  try:feed.audit(feed.fetch(),links)
+  except (OSError,ValueError,ElementTree.ParseError,TypeError,OverflowError) as ex:
+   print('::warning::Naver RSS unavailable or invalid ('+type(ex).__name__+'). Curated links unchanged.')
+ else:feed.audit(Path(args.rss).read_bytes(),links)
 articles.sort(key=lambda a:(a['date'] or ('' if a['match'] in legacy else '9999'),posts[a['match']]['number'],a['match']),reverse=True)
 def menu(mobile=False):
  pairs=[('#about','변호사 소개'),('#expertise','업무 분야'),('cases.html','수행사례'),('issues.html','실무쟁점'),('questions.html','법률질문')]+[('reading.html','글 모아보기')]

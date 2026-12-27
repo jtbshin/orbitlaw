@@ -23,7 +23,7 @@ HTML을 작성할 때 제목, 설명, 발행일과 관련 업무를 함께 넣�
 
 - 기사 발행일은 article:published_time 속성에 YYYY-MM-DD 형식으로 지정한다.
 - 업무는 criminal, electronic-finance, labor, injury, business, civil 중 해당하는 값만 쓴다. 따로 지정하지 않으면 제목·설명·키워드로 추정한다. 근거가 없으면 전체 목록과 검색에만 연결한다. 기존에 topics.json에 기재된 연결을 우선한다.
-- 네이버 원문이 있으면 meta name="orbit-naver"의 content에 https://blog.naver.com/shin_hansol/ 뒤에 실제 원문 번호를 붙인 주소를 넣는다. 본문에서 원문 링크에 class="blog-link"를 표시해도 된다. RSS 수집은 하지 않는다.
+- 네이버 원문이 있으면 meta name="orbit-naver"의 content에 https://blog.naver.com/shin_hansol/ 뒤에 실제 원문 번호를 붙인 주소를 넣는다. 본문에서 원문 링크에 class="blog-link"를 표시해도 된다. 배포 시 RSS의 공개 글 번호와 선별한 원문 링크를 대조한다. RSS의 신규 글과 수정 내용은 자동으로 게재하지 않는다. 네이버 일시 장애 시에도 기존 원고와 링크는 유지한다.
 - 법률질문은 h1에 실제 질문, 본문 첫 문단에 `<p data-orbit-answer>답변 첫 문단</p>`을 쓴다. 같은 요소 안에서 이어지는 p 문단도 마지막까지 FAQ에 들어간다. 사례 링크나 참고 자료는 답변 바깥의 별도 section에 둔다.
 - 법률질문은 questions.html, 실무쟁점은 issues.html에 각각 게재된다. 첫 화면에서 두 목록은 각각 최신 3편을 보여준다. reading.html에서는 함께 검색할 수 있다.
 - 사이트맵, 글 모아보기, 분류 목록, 관련 업무 연결, 인물·사무소·문서 정보, llms.txt 및 llms-full.txt는 배포 시 생성된다. 저장소 루트의 기존 sitemap.xml은 이전 주소 목록으로만 사용한다. 기존의 수동 편집 카드와 네이버 연결을 유지한다.
@@ -38,3 +38,7 @@ HTML을 작성할 때 제목, 설명, 발행일과 관련 업무를 함께 넣�
 
 저장소 루트에서 python3 -B _orbit/test_publish.py 로 임시 글 생성·수정·제외를 확인한다.
 깨끗한 체크아웃에서 python3 -B _orbit/pages.py 로 실제 배포와 같은 검사를 실행한다. 결과는 _site에만 생성된다. 잘못된 대표 주소나 중복된 원문 연결은 배포 전에 수정한다.
+
+
+네이버 원문 연결은 python3 -B _orbit/test_feed.py 경로/네이버.xml 로 검사한다. 공개 피드는 최신 글만 담으므로 목록에서 빠진 원문을 자동으로 삭제하지 않는다.
+저장소 Actions 변수 ORBIT_INDEXNOW_KEY가 있으면 배포 후 이전 공개 목록과 달라진 주소만 IndexNow에 보낸다. 첫 배포에는 전체 공개 주소를 보낸다. 결과는 notify-indexnow 작업 기록에서 확인한다.

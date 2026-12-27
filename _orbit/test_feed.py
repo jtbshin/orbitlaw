@@ -2,7 +2,7 @@
 import sys,subprocess,copy,tempfile,json
 from pathlib import Path
 from xml.etree import ElementTree as ET
-from feed import get_rows,ROOT,classify,kind,summary,plain
+from feed import audit,read,get_rows,ROOT,classify,kind,summary,plain
 file=Path(sys.argv[1]);source=ET.parse(file);original=get_rows(file.read_bytes())
 def xml():return ET.tostring(source.getroot(),encoding='utf-8')
 def make(n,title,cat,tags):
@@ -38,14 +38,16 @@ assert not r['991111111114']['topics']
 assert 'example.org' not in r['991111111111']['summary']
 with tempfile.TemporaryDirectory() as tmp:
  p=Path(tmp);(p/'rss.xml').write_bytes(xml())
- subprocess.run([sys.executable,'-B',str(ROOT/'build.py'),str(ROOT/'base'),str(p/'out'),'--rss',str(p/'rss.xml')],check=True)
- def get(n):return (p/'out'/(n+'.html')).read_text()
- assert '991111111111' in get('cases') and '991111111111' in get('practice-electronic-finance')
- assert '991111111112' in get('diary') and 'diary.html' in get('index')
- assert '991111111113' in get('issues') and '991111111113' in get('practice-labor')
- assert '991111111114' in get('reading')
- assert get('reading').count('post-991111111111')==1
- assert '991111111115' not in get('reading')
+ base=[sys.executable,'-B',str(ROOT/'build.py'),str(ROOT.parent)]
+ subprocess.run([*base,str(p/'out'),'--rss',str(p/'rss.xml')],check=True)
+ subprocess.run([*base,str(p/'control')],check=True)
+ def files(folder):return {f.name:f.read_bytes() for f in (p/folder).iterdir() if f.is_file()}
+ assert files('out')==files('control'), 'RSS must not change selected content'
+ assert '991111111111' not in (p/'out/reading.html').read_text()
+ assert all({'topics','tags','summary','match'}<=row.keys() for row in original)
+ linked={i['id']:i['match'] for i in read('blog.json')}
+ found=audit(xml(),linked)
+ assert all(row['match']==linked[row['id']] for row in original if row['id'] in found)
 first.find('title').text='수정된 제목'
 assert rows()['991111111111']['title']=='수정된 제목'
 for el in source.findall('channel/item'):

@@ -21,7 +21,7 @@ def prepare(site,key):
 def delta(old,new):
  return sorted(u for u in set(old)|set(new) if old.get(u)!=new.get(u) and re.fullmatch(r'https://orbitlaw[.]co[.]kr/(?:[a-z0-9-]+[.]html)?',u))
 def download(path):
- with urlopen(BASE+path,timeout=12) as r:
+ with urlopen(Request(BASE+path,headers={'Cache-Control':'no-cache'}),timeout=12) as r:
   if r.geturl()!=BASE+path:raise ValueError('Check the canonical host')
   return r.read(1000000)
 def plan(site):
@@ -35,15 +35,20 @@ def publish(key,urls,token):
  if not re.fullmatch('[a-fA-F0-9]{32,64}',key) or not re.fullmatch('[a-f0-9]{64}',token):raise ValueError('invalid deployment')
  if not urls:return
  if not all(re.fullmatch(r'https://orbitlaw[.]co[.]kr/(?:[a-z0-9-]+[.]html)?',u) for u in urls):raise ValueError('unexpected host')
- for i in range(4):
+ for i in range(8):
   try:
-   if download('orbit-version.txt').decode().strip()==token and download(key+'.txt').decode().strip()==key:break
+   suffix='?revision='+token+'&attempt='+str(i)
+   if download('orbit-version.txt'+suffix).decode().strip()==token and download(key+'.txt'+suffix).decode().strip()==key:break
   except OSError:pass
-  if i<3:time.sleep(12)
+  if i<7:time.sleep(12)
  else:raise ValueError('Deployment or public key has not reached the site. No submission.')
  payload=json.dumps(dict(host='orbitlaw.co.kr',key=key,keyLocation=BASE+key+'.txt',urlList=urls)).encode()
  with urlopen(Request('https://api.indexnow.org/indexnow',data=payload,headers={'Content-Type':'application/json; charset=utf-8'}),timeout=20) as r:
-  print('IndexNow HTTP',r.status,len(urls),'URL(s)')
+  if r.status not in (200,202):raise ValueError('Unexpected IndexNow status')
+  note=f'IndexNow HTTP {r.status} · {len(urls)} URL(s)'
+  print(note)
+  if os.getenv('GITHUB_STEP_SUMMARY'):
+   with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as log:print(note,file=log)
 if __name__=='__main__':
  if sys.argv[1:]!=['--send']:raise SystemExit('Requires explicit --send after deployment')
  publish(os.environ['ORBIT_INDEXNOW_KEY'],json.loads(os.environ['ORBIT_URLS']),os.environ['ORBIT_REV'])

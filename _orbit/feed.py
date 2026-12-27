@@ -1,4 +1,4 @@
-"""Naver public RSS -> plain text records for the Orbitlaw static build."""
+"""Audit curated Naver links. RSS must never add or edit a public article."""
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from urllib.request import Request,urlopen
@@ -85,20 +85,33 @@ def get_rows(data,config=None):
   old=curated.get(idx)
   if idx in baseline and not old:continue
   if not old and not re.search('변호사노트|실무쟁점|수행사례|승소사례|성공사례|일기|지난글|법률정보',norm(cat)):continue
-  same=old and plain(old['original'])==title
-  topics=old['topics'] if same else classify(title,tags)
+  # Older exports carried "original" and "topics". Current links are keyed by ID.
+  same=old and plain(old.get('original') or old['title'])==title
+  topics=old.get('topics') if same else None
+  if topics is None:topics=classify(title,tags)
   if idx in manual:topics=manual[idx]
   if not isinstance(topics,list) or set(topics)-set(RULES):raise ValueError('unknown topic')
   if k=='변호사 일기':topics=[]
   hints=old['tags'] if same else []
   tags=list(dict.fromkeys([*tags,*[s for s in hints if s in ('전금법','업무폰')]]))
-  extract=old.get('summary','') if same else summary(plain(el.findtext('description')))
-  result.append(dict(id=idx,title=old['title'] if same else title,kind=k,date=stamp.date().isoformat(),sort=stamp.isoformat(),summary=extract,topics=topics,match=old['match'] if same else '',tags=tags))
+  extract=(old.get('summary') if same else '') or summary(plain(el.findtext('description')))
+  result.append(dict(id=idx,title=old['title'] if same else title,kind=k,date=stamp.date().isoformat(),sort=stamp.isoformat(),summary=extract,topics=topics,match=old['match'] if old else '',tags=tags))
  if not dates:raise ValueError('empty public feed')
  # Only explicitly curated older posts survive a rolling feed. A gap inside the feed hides the post.
  if len(seen)>=50:
   for i in curated.values():
    if i['id'] not in seen|omit and i['date']<min(dates):
-    result.append(dict(i,sort=i['date'],kind='수행사례' if i['match'].startswith('case-') else '실무쟁점' if i['match'] else '블로그'))
+    result.append(dict(i,sort=i['date'],outside_feed=True,topics=i.get('topics',classify(i['title'],i['tags'])),summary=i.get('summary',''),kind='수행사례' if i['match'].startswith('case-') else '실무쟁점' if i['match'] else '블로그'))
  if not result:raise ValueError('no applicable posts, inspect feed and categories before deployment')
  return sorted(result,key=lambda i:i['sort'],reverse=True)
+
+def audit(data,links):
+ """Report live IDs, separately from old links outside the rolling window."""
+ rows=get_rows(data)
+ live={r['id']:r for r in rows if not r.get('outside_feed')}
+ found=set(live)&set(links)
+ missing=set(links)-found
+ if any(live[k]['match'] and live[k]['match']!=links[k] for k in found):
+  raise ValueError('Naver link mismatch')
+ print(f'Naver RSS: {len(found)}/{len(links)} curated links in feed, {len(missing)} outside or unavailable. No automatic imports.')
+ return found

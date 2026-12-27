@@ -20,7 +20,9 @@ def stage():
  if OUT.exists():raise ValueError('Use a clean checkout without _site')
  for f in ['CNAME','index.html','sitemap.xml','robots.txt','lawyer.png']:required(ROOT/f)
  if (ROOT/'CNAME').read_text().strip().lower() not in ('orbitlaw.co.kr','www.orbitlaw.co.kr'):raise ValueError('Check CNAME')
- subprocess.run([sys.executable,'-B',str(Path(__file__).with_name('build.py')),str(ROOT),str(OUT),*sys.argv[1:]],check=True)
+ args=sys.argv[1:]
+ if os.getenv('GITHUB_ACTIONS')=='true' and not args:args=['--rss','live']
+ subprocess.run([sys.executable,'-B',str(Path(__file__).with_name('build.py')),str(ROOT),str(OUT),*args],check=True)
  tracked=subprocess.check_output(['git','ls-files','-z'],cwd=ROOT).decode().split('\0')
  for rel in filter(None,tracked):
   if rel.startswith(('_','.')) or rel.split('/')[0] in ('maintenance','law1st'):continue
@@ -63,6 +65,7 @@ def stage():
   if key and changed:
    try:urls=plan(OUT)
    except (ValueError,OSError,AttributeError):print('::warning::IndexNow comparison unavailable. No notification.')
+  if key:print('IndexNow changed URLs:',len(urls))
   with open(os.environ['GITHUB_OUTPUT'],'a') as f:
    print('changed='+str(changed).lower(),file=f)
    print('revision='+token,file=f)
