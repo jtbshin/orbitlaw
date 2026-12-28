@@ -24,6 +24,18 @@ with TemporaryDirectory() as temp:
     for p in [*root.glob('*.html'),root/'sitemap.xml',root/'campaign.js']:
         shutil.copy(p,src/p.name)
     build(work/'before')
+    home=(work/'before/index.html').read_text()
+    family=(work/'before/practice-family.html').read_text()
+    assert home.count('class="expertise-card"')==5 and 'href="practice-family.html"' in home
+    for name in ('question-014','issue-004','practice-civil'):
+        assert f'href="{name}.html"' in family
+        assert 'href="practice-family.html"' in (work/'before'/(name+'.html')).read_text()
+    assert 'href="practice-civil.html"' in (work/'before/issue-004.html').read_text()
+    assert home.count('href="question-014.html"')==1
+    for name in ('case-013','case-015'):
+        for listing in ('index','cases'):
+            article=(work/'before'/(listing+'.html')).read_text().split(f'href="{name}.html">',1)[1].split('</a>',1)[0]
+            assert 'class="case-result"' in article and '법정구속 면함' in article
     additions={'case':'공무집행방해와 형사공탁', 'issue':'프리랜서의 퇴직금', 'question':'계좌명의자와 소개인을 어떻게 구분합니까?'}
     for i,(kind,title) in enumerate(additions.items()):
         n=kind+'-99998'

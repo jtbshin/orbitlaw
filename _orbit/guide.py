@@ -77,9 +77,9 @@ def build(env):
    page=page.replace('</article>','<a class="byline" href="about.html">글　신한솔 변호사 ↗</a></article>',1).replace('property="og:type" content="website"','property="og:type" content="article"')
   result[n]=attach(page,[person,office,website,entity,crumb([('index','신한솔 변호사'),(n,label)])])
  s=result['index']
- s=add(s,'<a href="'+naver[:-1]+'">네이버 블로그 ↗</a>',anchor(PROFILE,'상담 방식과 경력'))
- entry='<div class="start-here"><div><small>처음 상담하시는 분께</small>'+anchor(PICK,'형사변호사와의 첫 상담에서 무엇을 물어보아야 할까요?')+'</div><div><small>비용과 계약</small>'+anchor(FEES,'형사사건을 의뢰하면 재판까지 맡아 주시나요?')+'</div></div>'
- s=add(s,'<div class="fields">',entry)
+ s=add(s,'<a href="'+law+'">로퍼스트법률사무소 변호사 소개 ↗</a>',anchor(PROFILE,'상담 방식과 경력'))
+ entry='<a href="'+PICK+'.html">형사변호사와의 첫 상담에서 무엇을 물어보아야 할까요?</a><a href="'+FEES+'.html">형사사건을 의뢰하면 재판까지 맡아 주시나요?</a>'
+ s=add(s,'  </div>\n\n  <div class="office-info">',entry)
  result['index']=s
  for n in [CR,EF]:
   text='<section><h2>선임을 고민하고 계시다면</h2>'+anchor(PICK,'실제 상해 사건 두 건으로 보는 변호사 선택')+anchor(FEES,'경찰 조사 동석과 수사 단계 전체의 비용 비교')+anchor(PROFILE,'신한솔 변호사 소개와 직접 상담')+'</section>'

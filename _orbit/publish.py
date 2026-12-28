@@ -15,6 +15,7 @@ TERMS = {
     'injury': '산재 산업재해 보험 사고부담금 교통사고 장해 요양불승인 근로복지공단 손해배상',
     'criminal': '형사 경찰 공무집행방해 집행유예 공탁 공소장 구속 횡령 사기 죄 무죄 범행 음주운전 불송치 불기소 피고인',
     'business': '동업 공사대금 가처분 납품 하도급 영업금지 법인 주주 기업 상가',
+    'family': '이혼 협의이혼 조정이혼 상간 상간자 위자료청구 재산분할 양육비 친권 상속 유류분 유언 상속재산분할',
     'civil': '대여금 차용증 지급명령 가압류 강제집행 임대차 전세 보증금 채권 민사 소멸시효'
 }
 
@@ -131,7 +132,7 @@ def discover(src,names,topics,refs,url):
                 topics[slug]['docs'].insert(0,n)
                 refs[n].append(slug)
         name = topics[refs[n][0]]['name'] if refs[n] else {'case':'수행사례','issue':'실무쟁점','question':'법률질문'}[match[1]]
-        default = {'criminal':'형사','electronic-finance':'형사','labor':'노동','business':'민사','civil':'민사','injury':'민사'}
+        default = {'criminal':'형사','electronic-finance':'형사','labor':'노동','business':'민사','civil':'민사','injury':'민사','family':'가사'}
         category = meta.get('orbit-category') or default.get(next(iter(refs[n]),''),'기타')
         posts[n] = dict(title=t.heading,desc=desc,category=category,label=name,tags=keys or [name],
                         date=pub[:10],nav=t.nav,meta=meta,data=data,number=int(match[2]))
@@ -156,6 +157,8 @@ def normalize(n,raw,p,url,ga):
     return LD.sub('',raw).replace('</head>','\n'.join(tags)+'\n</head>',1)
 
 def cards(result,articles,posts):
+    from pathlib import Path
+    details = json.loads(Path(__file__).with_name('card-details.json').read_text())
     original_cases = result['cases']
     for listing,needle,kind in [('cases','<div class="cases-grid" id="casesGrid">','case'),
                                 ('issues','<div class="issues-grid">','issue'),
@@ -174,7 +177,16 @@ def cards(result,articles,posts):
             title,desc = E(p['title']),E(p['desc'])
             if kind=='case':
                 h = 'h3' if listing=='index' else 'h2'
-                newer.append(f'<a class="case-card" data-category="{E(p["category"])}" href="{n}.html"><p class="case-tag">{E(p["label"])}</p><{h} class="case-title">{title}</{h}><p class="case-desc">{desc}</p><span class="case-arrow">→</span></a>')
+                card = details.get(n,{})
+                headline = E(card.get('title',p['title']))
+                sub = '<div class="case-sub">'+E(card['sub'])+'</div>' if card.get('sub') else ''
+                desc = E(card.get('desc',p['desc']))
+                outcome = ''
+                if card.get('result'):
+                    ruling = '<br>'.join(E(line) for line in card['result'])
+                    outcome = f'<p class="case-result"><span>{E(card["stage"])}</span>{ruling}</p>'
+                arrow = '<span class="case-arrow">→</span>' if listing=='cases' else ''
+                newer.append(f'<a class="case-card" title="{title}" data-category="{E(p["category"])}" href="{n}.html"><p class="case-tag">{E(p["label"])}</p><{h} class="case-title">{headline}</{h}>{sub}<p class="case-desc">{desc}</p>{outcome}{arrow}</a>')
             else:
                 newer.append(f'<a class="issue-card" href="{n}.html"><p class="issue-meta">{E(a["kind"])} · {E(p["label"])}</p><h2 class="issue-title">{title}</h2><p class="issue-desc">{desc}</p><span class="issue-more">글 읽기 →</span></a>')
         result[listing] = old.replace(needle,needle+'\n'.join(newer[:3] if listing=='index' else newer),1)
@@ -227,6 +239,7 @@ def enhance(result,topics,articles,posts,add):
     history += '<details class="orbit-detail"><summary>공공기관·체육단체 자문과 위원회 등 주요 경력</summary>'+role_list('체육회|대구광역시|축구협회|학교|KAIST|세무서')+'</details>'
     history += section('기업 분쟁과 민사소송',link('practice-business','계약서와 실제 거래가 다른 경우')+
                        link('practice-civil','차용증과 송금 내역, 판결 이후의 집행'))
+    history += section('이혼 · 상간 · 상속',link('practice-family','재산분할과 상간자 손해배상, 상속재산분할 및 유류분'))
     history += section('공개한 글과 사건 기록','<p>'+summary+'</p><p>수행사례에는 제가 맡은 사건에서 다툰 내용과 그 결과를 적습니다. 실무쟁점에서는 상담이나 재판 과정에서 만나게 되는 질문을 다룹니다.</p>'+
                        link('reading','사건명과 쟁점으로 글 찾기')+link('issues','실무쟁점 모아보기')+link('questions','법률질문 모아보기'))
     profile = add(profile,'<section><h2>상담과 사건 진행',history)
@@ -251,10 +264,6 @@ def enhance(result,topics,articles,posts,add):
             at = next('<section><h2>'+heading+'</h2>' for heading in anchors if '<section><h2>'+heading+'</h2>' in doc)
             doc = add(doc,at,''.join(items))
             doc = add(doc,'</head>','<style>.practice-faq{scroll-margin-top:16px}.practice-faq p+p{margin-top:1em}.practice-faq h2{margin-bottom:14px;text-wrap:balance}</style>')
-        counts_by_kind = [sum(k.startswith(prefix+'-') for k in t['docs']) for prefix in ('case','issue','question')]
-        tally = ' · '.join(f'{name} {count}편' for count,name in zip(counts_by_kind,['수행사례','실무쟁점','법률질문']) if count)
-        if tally:
-            doc = doc.replace('<h2>관련 글</h2>', '<h2>관련 글</h2><p class="orbit-count">'+tally+'</p>')
         doc = add(doc,'</main>',section('변호사 소개',link('about','신한솔 변호사의 경력과 수행사례')))
         result[n] = doc
     return summary

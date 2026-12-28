@@ -1,0 +1,16 @@
+.case-card{word-break:keep-all;overflow-wrap:anywhere;display:flex;flex-direction:column}
+.case-title:has(+.case-sub){margin-bottom:5px}
+.case-sub{font-family:"Noto Serif KR",serif;color:#4a2a2a;font-size:16px;line-height:1.6;margin-bottom:14px}
+.case-desc{flex:1}
+.case-result:has(span){display:grid;grid-template-columns:auto 1fr;gap:10px;line-height:1.75;letter-spacing:0}
+.case-result span{font-size:.9em}
+#casesGrid .case-result{padding-right:12px;letter-spacing:0;line-height:1.7}
+@media(max-width:768px){
+.case-sub{font-size:14px}
+#cases .case-card{justify-content:flex-start}
+#cases .case-result{margin-top:auto;line-height:1.65;letter-spacing:0}
+#cases .case-title:last-of-type:not(:has(+.case-sub)){margin-bottom:24px}
+#cases .case-result:has(span){font-size:13px;gap:6px}
+}
+.case-sub{text-wrap:balance}
+@media(min-width:769px){.case-result:has(span){min-height:70px}}
