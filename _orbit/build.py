@@ -30,9 +30,12 @@ def add(s,at,value):
  return s.replace(at,value+at,1)
 class Info(HTMLParser):
  def __init__(self,s):
+  self.site_tags=[]
   super().__init__(); self.title='';self.desc='';self.active=False;self.canonical='';self.feed(s)
  def handle_starttag(self,tag,attrs):
   a=dict(attrs)
+  if (tag=='link' and 'icon' in (a.get('rel') or '').lower().split()) or (tag=='meta' and a.get('property')=='og:site_name'):
+   self.site_tags.append(self.get_starttag_text())
   if tag=='title':self.active=True
   if tag=='meta' and a.get('name')=='description':self.desc=a.get('content','')
   if tag=='link' and a.get('rel')=='canonical':self.canonical=a['href']
@@ -339,8 +342,16 @@ out.mkdir(parents=True,exist_ok=True)
 publish.render(result,topics,articles,posts,refs,person,office,website,url,add,encode,out,summary)
 campaign_tag='<script src="campaign.js"></script>'
 (out/'campaign.js').write_bytes((src/'campaign.js').read_bytes())
+(out/'favicon.png').write_bytes((src/'favicon.png').read_bytes())
+# Apply the homepage favicon and site name to both templates and older articles.
+site_tags='\n'.join(info['index'].site_tags)+'\n'
 for n,s in result.items():
- if campaign_tag not in s:result[n]=add(s,'</head>',campaign_tag+'\n')
+ if n!='index':
+  head,body=s.split('</head>',1)
+  for tag in Info(head).site_tags:head=head.replace(tag,'')
+  s=head+site_tags+'</head>'+body
+ if campaign_tag not in s:s=add(s,'</head>',campaign_tag+'\n')
+ result[n]=s
 for n,s in result.items():(out/(n+'.html')).write_text(s)
 urls=[url(n) for n in result if not n.startswith("insight")]
 (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{E(u)}</loc></url>\n' for u in urls)+'</urlset>\n')
