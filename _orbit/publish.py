@@ -439,4 +439,13 @@ def verify(out,urls,posts,refs,url):
         for slug in refs[n]:
             if f'href="practice-{slug}.html"' not in pages[n] or f'href="{n}.html' not in pages['practice-'+slug]:
                 raise ValueError('related topic: '+n)
+    pairs = set()
+    for source, post in posts.items():
+        for target in post['meta'].get('orbit-related', '').split():
+            pairs.add(tuple(sorted((source, target))))
+    for a, b in sorted(pairs):
+        for source, target in ((a, b), (b, a)):
+            if f'href="{target}.html"' not in pages[source]:
+                raise ValueError(f'Missing related article link: {source} -> {target}')
+    print('Verified bidirectional article pairs:', len(pairs))
     print('Verified',len(pages),'public graphs and',questions,'visible questions')
