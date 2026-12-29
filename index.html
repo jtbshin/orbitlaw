@@ -2098,24 +2098,6 @@
           </div>
         </details>
 
-        <div id="googleAdsChoice" hidden style="margin-top:16px;">
-          <label class="consult-check">
-            <input type="checkbox" id="googleAdsConsent" autocomplete="off">
-            <span>구글 광고 효과 측정에 동의합니다. (선택)</span>
-          </label>
-          <details class="consult-privacy-details">
-            <summary>광고 효과 측정 안내 보기</summary>
-            <div style="margin-top:8px;">
-              동의하지 않아도 문의할 수 있습니다. 접수 전까지 체크를 해제할 수 있습니다.<br>
-              동의하시면 접수 성공 시 Google LLC에 광고 클릭과 문의 완료를 연결하기 위한 신호를 보냅니다.
-              이때 광고 클릭 식별자, 쿠키, 접속 정보(IP 주소, 기기·브라우저 정보 등)가 처리될 수 있습니다.
-              성명, 연락처, 문의 내용, 접수번호는 광고 측정 항목에 포함하지 않습니다.<br>
-              광고 클릭 후 전환 집계 기간은 90일입니다. Google의 정보 처리·보관 및 설정 방법은
-              <a href="https://policies.google.com/technologies/partner-sites?hl=ko" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Google 안내</a>에서 확인할 수 있습니다.
-            </div>
-          </details>
-        </div>
-
         <p class="consult-caution">
           주민등록번호, 계좌 비밀번호, 신분증 정보 등 불필요한 민감정보는 입력하지 마십시오.
           상담 전에 검토할 자료가 있으면 보내실 방법을 안내드립니다.
@@ -2313,59 +2295,6 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   let isSubmitting = false;
   let submissionSequence = 0;
   let pendingSubmissionId = null;
-  let pendingAdsConsent = false;
-
-  // Ads is optional and separate from consent to process the inquiry.
-  const adsChoice = document.getElementById('googleAdsChoice');
-  const adsConsent = document.getElementById('googleAdsConsent');
-  const adsSent = new Set();
-  let adsConfigured = false;
-
-  function googleAdVisit() {
-    try {
-      const url = new URL(window.location.href);
-      if (!['https://orbitlaw.co.kr', 'https://www.orbitlaw.co.kr'].includes(url.origin) ||
-          !['/', '/index.html'].includes(url.pathname)) return false;
-      // Do not pass arbitrary URL parameters or free text to an advertising tag.
-      const clickKeys = ['gclid', 'gbraid', 'wbraid'];
-      const allowed = [...clickKeys, 'gad_source', 'gad_campaignid', 'dclid', 'gclsrc',
-        'utm_source', 'utm_medium', 'utm_campaign'];
-      for (const [key, value] of url.searchParams) {
-        if (!allowed.includes(key) || !/^[a-zA-Z0-9_.~-]{1,512}$/.test(value)) return false;
-      }
-      if (url.hash && !/^#[a-zA-Z0-9_-]+$/.test(url.hash)) return false;
-      const tags = campaignParams();
-      return clickKeys.some(key => url.searchParams.has(key)) ||
-        (tags.utm_source === 'google' && tags.utm_medium === 'cpc');
-    } catch (_) { return false; }
-  }
-
-  if (adsChoice && adsConsent) {
-    adsConsent.checked = false;
-    adsChoice.hidden = !googleAdVisit();
-  }
-
-  function recordAdsLead(id, optedIn) {
-    try {
-      if (!optedIn || !adsConsent.checked || !googleAdVisit() || !id || adsSent.has(id) ||
-          typeof window.gtag !== 'function') return;
-      // The receipt (or local attempt key) stays in this document only.
-      adsSent.add(id);
-      if (!adsConfigured) {
-        window.gtag('config', 'AW-18653331270', {
-          groups: 'orbitads', send_page_view: false,
-          allow_ad_personalization_signals: false,
-          page_referrer: '', page_title: '로퍼스트법률사무소'
-        });
-        adsConfigured = true;
-      }
-      window.gtag('event', 'conversion', {
-        send_to: 'AW-18653331270/qu_ACOr__9cdEMb-zL5F',
-        allow_ad_personalization_signals: false,
-        page_referrer: '', page_title: '로퍼스트법률사무소'
-      });
-    } catch (_) { /* A measurement failure must not affect intake. */ }
-  }
 
   const inquiryPurposes = {
     '유료상담': 'paid_consultation',
@@ -2376,7 +2305,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   function trackEvent(name, params, receiptId) {
     // Measurement failures must never turn a stored inquiry into a UI error.
     try {
-      if (typeof window.gtag === 'function') window.gtag('event', name, { ...params, send_to: 'G-ZNZGRTQTHQ' });
+      if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
     } catch (_) {}
     // Same success event, independent destinations; never pass form fields to Naver.
     if (name === 'consult_submit') {
@@ -2580,8 +2509,6 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     const payload = pendingPayload;
     const inquiryPurpose = pendingInquiryPurpose;
     const submissionId = pendingSubmissionId;
-    const adsOptIn = pendingAdsConsent;
-    pendingAdsConsent = false;
     // Claim this attempt before awaiting fetch: duplicate callbacks cannot POST twice.
     pendingPayload = null;
     payload.turnstile_token = token;
@@ -2634,14 +2561,11 @@ document.querySelectorAll('.expertise-card').forEach(card => {
         : '';
 
       dialog.scrollTo({ top: 0, behavior: 'smooth' });
-      const completedId = typeof result.receipt_id === 'string' && result.receipt_id
-        ? result.receipt_id : submissionId;
       trackEvent('consult_submit', {
         source_button: payload.source_button,
         inquiry_purpose: inquiryPurpose,
         contact_preference: payload.contact_preference
-      }, completedId);
-      recordAdsLead(completedId, adsOptIn);
+      }, typeof result.receipt_id === 'string' && result.receipt_id ? result.receipt_id : submissionId);
     } catch (error) {
       console.error('Consultation submit failed:', error);
 
@@ -2777,7 +2701,6 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     pendingPayload = buildPayload();
     pendingInquiryPurpose = inquiryPurposes[form.elements.intent.value] || 'undecided';
     pendingSubmissionId = 'attempt:' + (++submissionSequence);
-    pendingAdsConsent = !!(adsChoice && !adsChoice.hidden && adsConsent && adsConsent.checked);
     submitBtn.disabled = true;
     submitBtn.textContent = '보안 확인 중…';
 
