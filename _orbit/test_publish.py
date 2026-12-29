@@ -21,7 +21,7 @@ with TemporaryDirectory() as temp:
     work=Path(temp)
     src=work/'src'
     src.mkdir()
-    for p in [*root.glob('*.html'),root/'sitemap.xml',root/'campaign.js']:
+    for p in [*root.glob('*.html'),root/'sitemap.xml',root/'campaign.js',root/'naver-conversion.js',root/'favicon.png']:
         shutil.copy(p,src/p.name)
     build(work/'before')
     home=(work/'before/index.html').read_text()
@@ -101,3 +101,4 @@ with TemporaryDirectory() as temp:
     build(work/'removed')
     assert 'case-99998' not in (work/'removed'/'llms.txt').read_text()
     print('Publication, removal, deterministic rebuild and draft checks passed.')
+

@@ -5,6 +5,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <script src="campaign.js"></script>
+<script defer src="naver-conversion.js"></script>
 <title>신한솔 변호사 | 대구</title>
 <meta name="description" content="대구 로퍼스트법률사무소 신한솔 변호사의 형사·노동·산재·기업법무·민사소송 업무와 수행사례를 소개합니다. 어디까지 인정하고, 무엇을 다툴 것인가.">
 
@@ -2292,6 +2293,8 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   let pendingPayload = null;
   let pendingInquiryPurpose = null;
   let isSubmitting = false;
+  let submissionSequence = 0;
+  let pendingSubmissionId = null;
 
   const inquiryPurposes = {
     '유료상담': 'paid_consultation',
@@ -2299,9 +2302,18 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     '미정': 'undecided'
   };
 
-  function trackEvent(name, params) {
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', name, params || {});
+  function trackEvent(name, params, receiptId) {
+    // Measurement failures must never turn a stored inquiry into a UI error.
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+    } catch (_) {}
+    // Same success event, independent destinations; never pass form fields to Naver.
+    if (name === 'consult_submit') {
+      try {
+        if (window.orbitNaverConversion) {
+          void window.orbitNaverConversion.lead(receiptId).catch(function () {});
+        }
+      } catch (_) {}
     }
   }
 
@@ -2371,6 +2383,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     isSubmitting = false;
     pendingPayload = null;
     pendingInquiryPurpose = null;
+    pendingSubmissionId = null;
     submitBtn.disabled = false;
     submitBtn.textContent = '문의 접수하기';
 
@@ -2493,18 +2506,23 @@ document.querySelectorAll('.expertise-card').forEach(card => {
   async function sendPayload(token) {
     if (!pendingPayload || !isSubmitting) return;
 
-    pendingPayload.turnstile_token = token;
+    const payload = pendingPayload;
+    const inquiryPurpose = pendingInquiryPurpose;
+    const submissionId = pendingSubmissionId;
+    // Claim this attempt before awaiting fetch: duplicate callbacks cannot POST twice.
+    pendingPayload = null;
+    payload.turnstile_token = token;
 
     try {
       const response = await fetch(INTAKE_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(pendingPayload)
+        body: JSON.stringify(payload)
       });
 
       const result = await response.json().catch(() => null);
 
-      if (!response.ok || !result || !result.ok) {
+      if (!response.ok || !result || result.ok !== true) {
         const errorCode =
           result && result.error ? result.error : 'SUBMIT_FAILED';
 
@@ -2536,12 +2554,6 @@ document.querySelectorAll('.expertise-card').forEach(card => {
         throw error;
       }
 
-      trackEvent('consult_submit', {
-        source_button: pendingPayload.source_button,
-        inquiry_purpose: pendingInquiryPurpose,
-        contact_preference: pendingPayload.contact_preference
-      });
-
       form.classList.add('hidden');
       success.classList.add('visible');
       receipt.textContent = result.receipt_id
@@ -2549,6 +2561,11 @@ document.querySelectorAll('.expertise-card').forEach(card => {
         : '';
 
       dialog.scrollTo({ top: 0, behavior: 'smooth' });
+      trackEvent('consult_submit', {
+        source_button: payload.source_button,
+        inquiry_purpose: inquiryPurpose,
+        contact_preference: payload.contact_preference
+      }, typeof result.receipt_id === 'string' && result.receipt_id ? result.receipt_id : submissionId);
     } catch (error) {
       console.error('Consultation submit failed:', error);
 
@@ -2567,6 +2584,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
       isSubmitting = false;
       pendingPayload = null;
       pendingInquiryPurpose = null;
+      pendingSubmissionId = null;
       submitBtn.disabled = false;
       submitBtn.textContent = '문의 접수하기';
     }
@@ -2682,6 +2700,7 @@ document.querySelectorAll('.expertise-card').forEach(card => {
     isSubmitting = true;
     pendingPayload = buildPayload();
     pendingInquiryPurpose = inquiryPurposes[form.elements.intent.value] || 'undecided';
+    pendingSubmissionId = 'attempt:' + (++submissionSequence);
     submitBtn.disabled = true;
     submitBtn.textContent = '보안 확인 중…';
 
@@ -2706,3 +2725,4 @@ document.querySelectorAll('.expertise-card').forEach(card => {
 
 </body>
 </html>
+

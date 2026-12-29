@@ -342,6 +342,8 @@ out.mkdir(parents=True,exist_ok=True)
 publish.render(result,topics,articles,posts,refs,person,office,website,url,add,encode,out,summary)
 campaign_tag='<script src="campaign.js"></script>'
 (out/'campaign.js').write_bytes((src/'campaign.js').read_bytes())
+naver_tag='<script defer src="naver-conversion.js"></script>'
+(out/'naver-conversion.js').write_bytes((src/'naver-conversion.js').read_bytes())
 (out/'favicon.png').write_bytes((src/'favicon.png').read_bytes())
 # Apply the homepage favicon and site name to both templates and older articles.
 site_tags='\n'.join(info['index'].site_tags)+'\n'
@@ -351,6 +353,7 @@ for n,s in result.items():
   for tag in Info(head).site_tags:head=head.replace(tag,'')
   s=head+site_tags+'</head>'+body
  if campaign_tag not in s:s=add(s,'</head>',campaign_tag+'\n')
+ if naver_tag not in s:s=add(s,'</head>',naver_tag+'\n')
  result[n]=s
 for n,s in result.items():(out/(n+'.html')).write_text(s)
 urls=[url(n) for n in result if not n.startswith("insight")]
@@ -364,3 +367,4 @@ for n,s in result.items():
 publish.verify(out,urls,posts,refs,url)
 print('Local articles:',len(articles),'with Naver links:',len(by_page),'tags:',sum(len(a['tags']) for a in articles))
 print(len(result),'documents,',len(urls),'URLs')
+
