@@ -355,6 +355,19 @@ for n,s in result.items():
  if campaign_tag not in s:s=add(s,'</head>',campaign_tag+'\n')
  if naver_tag not in s:s=add(s,'</head>',naver_tag+'\n')
  result[n]=s
+# Publish without analytics on the notice page itself. Add the footer after rendering
+# so the notice is not included in article text, schema, search or inquiry forms.
+(out/'privacy.html').write_bytes((here/'privacy.html').read_bytes())
+privacy_link='<a href="privacy.html" style="font-size:13px;font-weight:700;color:#eee9e1;text-decoration:underline;text-underline-offset:3px">개인정보 처리방침</a>'
+for n,s in result.items():
+ if n=='index' and '<div class="footer-right">' in s:
+  s=s.replace('<div class="footer-right">','<div class="footer-right">'+privacy_link+'<br>',1)
+ elif '<div class="foot-links" role="navigation" aria-label="둘러보기">' in s:
+  marker='<div class="foot-links" role="navigation" aria-label="둘러보기"><div>'
+  s=s.replace(marker,marker+privacy_link,1)
+ if 'href="privacy.html"' not in s:
+  s=add(s,'</body>','<div style="background:#302e2c;padding:16px 20px 32px;text-align:center">'+privacy_link+'</div>')
+ result[n]=s
 for n,s in result.items():(out/(n+'.html')).write_text(s)
 urls=[url(n) for n in result if not n.startswith("insight")]
 (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{E(u)}</loc></url>\n' for u in urls)+'</urlset>\n')
