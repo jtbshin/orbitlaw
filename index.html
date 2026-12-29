@@ -2536,6 +2536,8 @@ document.querySelectorAll('.expertise-card').forEach(card => {
         throw error;
       }
 
+      // Only count a successful server response, never a form open or button click.
+      try { window.orbitNaverLead?.(); } catch (_) {}
       trackEvent('consult_submit', {
         source_button: pendingPayload.source_button,
         inquiry_purpose: pendingInquiryPurpose,
