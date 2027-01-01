@@ -40,7 +40,9 @@ def more(href, label):
 
 def contact(home, cls, source, label):
     trigger = f' data-consult-open data-consult-source="{source}"' if home else ''
-    target = '#contact' if home else (CONTACT if cls == 'reserve' else 'index.html#consult')
+    target = '#contact' if home else {
+        'reserve': CONTACT, 'dock-submit': 'index.html#quick-consult'
+    }.get(cls, 'index.html#consult')
     return f'<a class="{cls}" href="{target}"{trigger}>{label}</a>'
 
 
@@ -65,14 +67,14 @@ def frame(n, main, original, home_data):
       {top_button}<button class="menu mo" aria-label="메뉴 열기" aria-controls="drawer" aria-expanded="false" data-act="menu"><i></i><i></i><i></i></button>
       <noscript><a class="mo" href="#browse">메뉴</a></noscript></div></header>"""
     dock = f"""<nav class="dock" aria-label="빠른 연락">
-      <a href="{TEL}"><svg aria-hidden="true" viewBox="0 0 20 20"><path d="M1 3 5 1l4 5-3 3q1 3 5 5l3-3 5 4-2 4Q3 17 1 3Z"/></svg>직통전화</a>
-      <a href="{CHAT}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 20 20"><path fill="currentColor" d="M2 16l1.7-4A9 6.8 0 1 1 7 14.2Z"/></svg>카카오톡</a>
-      {contact(home, 'dock-submit', '하단 고정 버튼', '<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 1h9l5 5v13H3zM12 1v5h5M7 10h6m-6 4h5"/></svg>상담 문의')}</nav>"""
+      <a class="dock-tel" href="{TEL}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 1.27h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 8.78a16 16 0 0 0 6 6l1.27-.95a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>직통전화</a>
+      <a class="dock-chat" href="{CHAT}" target="_blank" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 3C6.477 3 2 6.582 2 11c0 2.83 1.694 5.337 4.286 6.918-.169.638-.633 2.296-.726 2.657-.114.44.162.434.341.316.14-.093 2.213-1.498 3.11-2.104.645.09 1.305.138 1.989.138 5.523 0 10-3.582 10-8s-4.477-8-10-8z"/></svg>카카오톡</a>
+      {contact(home, 'dock-submit', '플로팅 버튼', '<svg aria-hidden="true" viewBox="0 0 20 20"><path d="M3 1h9l5 5v13H3zM12 1v5h5M7 10h6m-6 4h5"/></svg>상담접수')}</nav>"""
     fee, faq, form, script = home_data
     if not home:
         faq = ''
         form = script = ''
-    invite = f"""<section class="invitation" id="contact"><div class="wrap">
+    invite = f"""<section class="invitation" id="contact"><div class="wrap" id="quick-consult">
       <div><h2>상담 예약 및 선임 문의</h2><p>신한솔 변호사가 직접 상담합니다.<br>사건을 맡기지 않고 상담만 받으셔도 됩니다.</p>
       <p>상담 예약과 선임 가능 여부에 관한 문의는 무료입니다.</p>{faq}</div>
       <div id="consult" class="fee"><p class="price">법률상담료 <b>1회 100,000원</b></p>{fee}
@@ -99,8 +101,8 @@ def frame(n, main, original, home_data):
         css = re.sub(r'@media\(max-width:700px\).*?\.consult-title\{', '@media(max-width:700px){.consult-title{', css, flags=re.S)
         head += '<style>'+css+'</style>'
     return f"""{head}
-<link rel="stylesheet" href="assets/orbit.css?v=1">
-<script defer src="assets/orbit.js?v=1"></script>
+<link rel="stylesheet" href="assets/orbit.css?v=2">
+<script defer src="assets/orbit.js?v=2"></script>
 <noscript><style>.menu.mo,.tools,.reader-tools,.pager,.toc button{{display:none!important}}.toc nav{{display:flex}}</style></noscript>
 </head><body id="top" class="page">
 <a class="skip-link" href="#content">본문 바로가기</a>

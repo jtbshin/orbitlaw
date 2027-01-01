@@ -50,13 +50,14 @@
         el.inert = active;
       if (!active) openedFrom?.focus({ preventScroll: true });
     }).observe(overlay, { attributes: true, attributeFilter: ["class"] });
-    if (location.hash === "#consult") {
+    const quick = location.hash === "#quick-consult";
+    if (quick || location.hash === "#consult") {
       history.replaceState(
         history.state,
         "",
         location.pathname + location.search + "#contact",
       );
-      one(".invitation [data-consult-open]").click();
+      one(quick ? ".dock-submit" : ".invitation [data-consult-open]").click();
     }
   }
   const prose = one(".prose");

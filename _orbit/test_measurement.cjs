@@ -272,6 +272,42 @@ async function test(name, work) {
         assert.ok(f.requests[0].case_summary.startsWith('[문의 목적: 유료상담]'));
       } finally { await f.context.close(); }
     });
+    for (const width of [1440, 981, 980, 390]) {
+      await test('fixed contact links after scrolling at ' + width + 'px', async () => {
+        const f = await fixture(browser);
+        const page = f.page;
+        try {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(origin + '/question-001.html' + tags);
+          const dock = page.locator('.dock');
+          assert.equal(await dock.locator('a').count(), 3);
+          assert.equal(await dock.locator('.dock-tel').getAttribute('href'), 'tel:01046879128');
+          assert.equal(await dock.locator('.dock-chat').getAttribute('href'), 'https://open.kakao.com/o/sQyeDNvh');
+          const checkDock = () => dock.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return getComputedStyle(el).position === 'fixed' &&
+              (innerWidth > 980 ? Math.abs(r.right - document.body.getBoundingClientRect().right) < 1 &&
+                Math.abs(r.top + r.height / 2 - innerHeight / 2) < 1 : Math.abs(r.bottom - innerHeight) < 1) &&
+              [...el.children].every(a => {
+                const b = a.getBoundingClientRect();
+                return b.width >= 44 && b.height >= 44 &&
+                  a.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+              });
+          });
+          assert.ok(await checkDock());
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2));
+          assert.ok(await checkDock());
+          await dock.locator('.dock-submit').click();
+          await page.locator('#consultForm').waitFor({ state: 'visible' });
+          assert.equal(await page.locator('#consultSourceButton').inputValue(), '플로팅 버튼');
+          assert.deepEqual(await page.evaluate(() => orbitCampaignParams()), google);
+          await page.locator('#consultClose').click();
+          await dock.locator('.dock-submit').click();
+          assert.ok(await page.locator('#consultForm').isVisible());
+          assert.equal(f.requests.length, 0);
+        } finally { await f.context.close(); }
+      });
+    }
     await test('existing telephone and Kakao click events remain single events', async () => {
       const f = await fixture(browser);
       try {
