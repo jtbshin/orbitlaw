@@ -29,6 +29,8 @@ const server = http.createServer((req, res) => {
     res.writeHead(404); return res.end();
   }
   res.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript; charset=utf-8' :
+    file.endsWith('.css') ? 'text/css; charset=utf-8' :
+    file.endsWith('.woff2') ? 'font/woff2' :
     file.endsWith('.html') ? 'text/html; charset=utf-8' : 'application/octet-stream');
   res.end(fs.readFileSync(file));
 });
@@ -287,6 +289,11 @@ async function test(name, work) {
     });
     for (const file of fs.readdirSync(site).filter(name => name.endsWith('.html') && !name.startsWith('naver'))) {
       const html = fs.readFileSync(path.join(site, file), 'utf8');
+      // The privacy notice is intentionally published without analytics.
+      if (file === 'privacy.html') {
+        assert.doesNotMatch(html, /campaign\.js|naver-conversion\.js|googletagmanager\.com/);
+        continue;
+      }
       assert.equal(html.split('<script src="campaign.js"></script>').length - 1, 1, file);
     }
     console.log(`All ${passed} browser scenarios passed; real intake and analytics traffic blocked.`);

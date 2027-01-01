@@ -368,6 +368,8 @@ for n,s in result.items():
  if 'href="privacy.html"' not in s:
   s=add(s,'</body>','<div style="background:#302e2c;padding:16px 20px 32px;text-align:center">'+privacy_link+'</div>')
  result[n]=s
+import presentation
+presentation.apply(result, articles, posts, topics, refs, guides, featured, out)
 for n,s in result.items():(out/(n+'.html')).write_text(s)
 urls=[url(n) for n in result if not n.startswith("insight")]
 (out/'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+''.join(f'  <url><loc>{E(u)}</loc></url>\n' for u in urls)+'</urlset>\n')
